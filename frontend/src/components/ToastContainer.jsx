@@ -23,7 +23,7 @@ export default function ToastContainer({ toasts = [], onDismiss }) {
 
   return (
     <div
-      className="fixed bottom-5 left-5 z-[60] flex flex-col gap-2 max-w-sm w-[calc(100vw-2.5rem)] pointer-events-none no-print"
+      className="fixed top-20 right-4 z-[60] flex flex-col gap-2 max-w-sm w-[calc(100vw-2rem)] pointer-events-none no-print"
       aria-live="polite"
     >
       {toasts.map((t) => {

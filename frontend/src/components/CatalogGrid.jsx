@@ -53,16 +53,16 @@ export default function CatalogGrid({
 
     return (
       <div className="bg-white rounded-2xl border border-zinc-200/85 shadow-card overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+        <div className="overflow-x-auto w-full">
+          <table className="w-full min-w-[820px] text-left border-collapse">
             <thead>
               <tr className="bg-zinc-50/90 border-b border-zinc-200/80 text-[11px] font-bold uppercase tracking-wider text-zinc-500">
-                <th className="py-3 px-4 w-16">ID</th>
-                <th className="py-3 px-3">Material y Especificaciones</th>
-                <th className="py-3 px-3 hidden md:table-cell">Familia</th>
-                <th className="py-3 px-3 text-center">Estado</th>
-                <th className="py-3 px-3 text-right">Ref. USD</th>
-                <th className="py-3 px-4 text-right no-print">Acciones</th>
+                <th className="py-3 px-4 w-16 whitespace-nowrap">ID</th>
+                <th className="py-3 px-3 min-w-[280px]">Material y Especificaciones</th>
+                <th className="py-3 px-3 whitespace-nowrap">Familia</th>
+                <th className="py-3 px-3 text-center whitespace-nowrap">Estado</th>
+                <th className="py-3 px-3 text-right whitespace-nowrap">Ref. USD</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap no-print">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 text-xs">
@@ -87,7 +87,7 @@ export default function CatalogGrid({
                         : 'hover:bg-zinc-50/80'
                     }`}
                   >
-                    <td className="py-3 px-4 align-top">
+                    <td className="py-3 px-4 align-top whitespace-nowrap">
                       <span className="inline-block font-mono text-[11px] font-bold text-zinc-600 bg-zinc-100 px-2 py-0.5 rounded-md tabular-nums">
                         #{item.id}
                       </span>
@@ -140,7 +140,7 @@ export default function CatalogGrid({
                       </div>
                     </td>
 
-                    <td className="py-3 px-3 hidden md:table-cell align-middle">
+                    <td className="py-3 px-3 align-middle whitespace-nowrap">
                       <span
                         className={`inline-block text-[10px] uppercase font-bold px-2 py-0.5 rounded-md border max-w-[180px] truncate ${badgeClasses}`}
                         title={item.category}
@@ -149,7 +149,7 @@ export default function CatalogGrid({
                       </span>
                     </td>
 
-                    <td className="py-3 px-3 text-center align-middle">
+                    <td className="py-3 px-3 text-center align-middle whitespace-nowrap">
                       <button
                         type="button"
                         disabled={!canEdit}
@@ -171,7 +171,7 @@ export default function CatalogGrid({
                       </button>
                     </td>
 
-                    <td className="py-3 px-3 text-right align-middle font-mono font-bold tabular-nums">
+                    <td className="py-3 px-3 text-right align-middle font-mono font-bold tabular-nums whitespace-nowrap">
                       {hasPrice ? (
                         <span className="text-emerald-700">
                           ${Number(item.precio_referencia).toFixed(2)}
@@ -181,7 +181,7 @@ export default function CatalogGrid({
                       )}
                     </td>
 
-                    <td className="py-3 px-4 align-middle no-print">
+                    <td className="py-3 px-4 align-middle whitespace-nowrap no-print">
                       <div className="flex items-center justify-end gap-1.5">
                         {canComputos &&
                           (reqItem ? (

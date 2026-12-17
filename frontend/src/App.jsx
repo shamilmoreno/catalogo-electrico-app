@@ -1,5 +1,9 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import Header from './components/Header';
+import Sidebar from './components/Sidebar';
+import TopBar from './components/TopBar';
+import MobileBottomNav from './components/MobileBottomNav';
+import DashboardSummary from './components/DashboardSummary';
+import SuppliersView from './components/SuppliersView';
 import SearchAndFilters from './components/SearchAndFilters';
 import CatalogGrid from './components/CatalogGrid';
 import CatalogSkeleton from './components/CatalogSkeleton';
@@ -22,6 +26,7 @@ import {
 const STORAGE_KEY = 'shamil_custom_catalog_images_613_v11';
 const REQ_STORAGE_KEY = 'shamil_active_requisicion_draft_v1';
 const VIEW_MODE_KEY = 'servimeta_catalog_view_mode_v1';
+const SIDEBAR_COLLAPSED_KEY = 'servimeta_sidebar_collapsed_v1';
 const API_URL = `${API_BASE}/materiales`;
 
 const DEMO_USER = {
@@ -238,7 +243,27 @@ export default function App() {
   const [currentPage, setCurrentPage] = useState(1);
   const [isPrinting, setIsPrinting] = useState(false);
   const [toasts, setToasts] = useState([]);
+  const [activeView, setActiveView] = useState('catalog');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const searchInputRef = useRef(null);
+
+  const handleToggleSidebar = useCallback(() => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(next));
+      } catch {}
+      return next;
+    });
+  }, []);
 
   const dismissToast = useCallback((id) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -515,7 +540,7 @@ export default function App() {
     const searchClean = cleanQuery(searchQuery);
     const filtered = materialsData.filter((item) => {
       const itemClean = cleanQuery(
-        `${item.id} ${item.title} ${item.description} ${item.specs} ${item.proveedor_nombre || ''}`
+        `${item.id} ${item.title} ${item.category} ${item.description} ${item.specs} ${item.proveedor_nombre || ''}`
       );
       const matchesSearch = itemClean.includes(searchClean);
       const matchesCategory =
@@ -578,6 +603,29 @@ export default function App() {
   const handleSearchChange = (value) => {
     setSearchQuery(value);
     setCurrentPage(1);
+    if (value && activeView !== 'catalog') {
+      setActiveView('catalog');
+    }
+  };
+
+  const handleNavigateToCatalog = ({ category, status, query } = {}) => {
+    if (category !== undefined) setSelectedCategory(category);
+    if (status !== undefined) setStatusFilter(status);
+    if (query !== undefined) setSearchQuery(query);
+    setCurrentPage(1);
+    setActiveView('catalog');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleTriggerMobileSearch = () => {
+    if (activeView !== 'catalog') {
+      setActiveView('catalog');
+    }
+    setMobileSearchOpen(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(() => {
+      searchInputRef.current?.focus();
+    }, 60);
   };
 
   const handleCategoryChange = (value) => {
@@ -883,193 +931,268 @@ export default function App() {
   );
 
   return (
-    <div className="bg-[#f6f7f9] min-h-screen text-zinc-900 flex flex-col">
-      <Header
+    <div className="bg-[#f6f7f9] min-h-screen text-zinc-900 flex">
+      {/* Sidebar lateral colapsable (Desktop/Tablet) + Drawer deslizable (Móvil) */}
+      <Sidebar
+        activeView={activeView}
+        onSelectView={(view) => {
+          setActiveView(view);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={handleToggleSidebar}
+        mobileOpen={mobileDrawerOpen}
+        onCloseMobile={() => setMobileDrawerOpen(false)}
+        currentUser={currentUser}
         totalCount={materialsData.length}
         familiasCount={familias.length || 11}
         reqCount={reqItems.length}
-        currentUser={currentUser}
-        onLogout={handleLogout}
-        onOpenUsersModal={() => setIsUsersModalOpen(true)}
-        onOpenFamiliasModal={() => setIsFamiliasModalOpen(true)}
         onOpenCreateModal={() =>
           setMaterialModalState({ isOpen: true, mode: 'create', item: null })
         }
+        onOpenFamiliasModal={() => setIsFamiliasModalOpen(true)}
         onOpenRequisitionModal={() => setIsReqModalOpen(true)}
+        onOpenUsersModal={() => setIsUsersModalOpen(true)}
         onPrintCatalog={handlePrintCatalog}
+        onLogout={handleLogout}
       />
 
-      {/* Banner informativo cuando se está navegando en Modo Demo Simple sin loguearse */}
-      {currentUser.isDemo && (
-        <div className="bg-zinc-900 text-amber-100 border-b border-amber-500/30 px-4 py-2 text-xs no-print">
-          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 text-center sm:text-left">
-              <span className="bg-amber-400 text-zinc-950 font-extrabold px-2 py-0.5 rounded-md text-[10px] uppercase tracking-wider shrink-0">
-                Modo Demo
-              </span>
-              <span className="text-zinc-300">
-                Vista de consulta rápida sin sesión. Inicia sesión para crear, editar o gestionar cómputos.
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold px-3 py-1 rounded-lg text-[11px] transition flex items-center gap-1.5 shrink-0 cursor-pointer shadow-sm"
-            >
-              <i className="fa-solid fa-right-to-bracket"></i>
-              <span>Iniciar Sesión</span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Si el usuario NO tiene permiso de exportar (ej. rol VISOR o DEMO) e intenta usar Ctrl+P, ocultar el catálogo en impresión */}
-      {!currentUser.puede_exportar && (
-        <style>{`
-          @media print {
-            main { display: none !important; }
-            body::before {
-              content: "DESCARGA E IMPRESIÓN DESHABILITADA PARA EL PERFIL DE SOLO LECTURA (VISOR / DEMO) — SERVIMETA C.A.";
-              display: block;
-              padding: 40px;
-              text-align: center;
-              font-weight: bold;
-              font-size: 18px;
-              border: 2px solid #601717;
-              margin: 40px;
-            }
+      {/* Columna principal (min-w-0 evita desbordamiento con tablas anchas) */}
+      <div className="flex-1 flex flex-col min-w-0 pb-16 md:pb-0">
+        <TopBar
+          activeView={activeView}
+          sidebarCollapsed={sidebarCollapsed}
+          onToggleSidebar={handleToggleSidebar}
+          onOpenMobileDrawer={() => setMobileDrawerOpen(true)}
+          searchQuery={searchQuery}
+          onSearchChange={handleSearchChange}
+          searchInputRef={searchInputRef}
+          mobileSearchOpen={mobileSearchOpen}
+          onToggleMobileSearch={() => setMobileSearchOpen((prev) => !prev)}
+          totalCount={materialsData.length}
+          familiasCount={familias.length || 11}
+          reqCount={reqItems.length}
+          currentUser={currentUser}
+          onLogout={handleLogout}
+          onOpenUsersModal={() => setIsUsersModalOpen(true)}
+          onOpenFamiliasModal={() => setIsFamiliasModalOpen(true)}
+          onOpenCreateModal={() =>
+            setMaterialModalState({ isOpen: true, mode: 'create', item: null })
           }
-        `}</style>
-      )}
+          onOpenRequisitionModal={() => setIsReqModalOpen(true)}
+          onPrintCatalog={handlePrintCatalog}
+        />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-grow w-full container-print">
-        {/* Cabecera para impresión PDF con Identidad Corporativa Servimeta C.A. */}
-        <div className="hidden header-print">
-          <div className="flex justify-between items-center pb-3">
-            <div className="flex items-center gap-4">
-              {/* Logo de Servimeta oculto temporalmente
-              <img
-                src="/logo-servimeta.png"
-                alt="Servimeta C.A."
-                className="h-12 w-auto object-contain"
-              />
-              */}
-              <div>
-                <h1 className="text-xl font-extrabold text-zinc-950 uppercase tracking-tight">
-                  CATÁLOGO TÉCNICO COMERCIAL DE MATERIALES ELÉCTRICOS
-                </h1>
-                <p className="text-xs text-zinc-600 font-medium">
-                  <strong>Servimeta C.A.</strong> (RIF: J-30786992-5) • Inventario Oficial ({materialsData.length} Ítems) • Emitido por: {currentUser.nombre_completo}
+        {/* Banner informativo cuando se está navegando en Modo Demo Simple sin loguearse */}
+        {currentUser.isDemo && (
+          <div className="bg-zinc-900 text-amber-100 border-b border-amber-500/30 px-4 py-2 text-xs no-print">
+            <div className="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 text-center sm:text-left">
+                <span className="bg-amber-400 text-zinc-950 font-extrabold px-2 py-0.5 rounded-md text-[10px] uppercase tracking-wider shrink-0">
+                  Modo Demo
+                </span>
+                <span className="text-zinc-300">
+                  Vista de consulta rápida sin sesión. Inicia sesión para crear, editar o gestionar cómputos.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold px-3 py-1 rounded-lg text-[11px] transition flex items-center gap-1.5 shrink-0 cursor-pointer shadow-sm"
+              >
+                <i className="fa-solid fa-right-to-bracket"></i>
+                <span>Iniciar Sesión</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Si el usuario NO tiene permiso de exportar (ej. rol VISOR o DEMO) e intenta usar Ctrl+P, ocultar el catálogo en impresión */}
+        {!currentUser.puede_exportar && (
+          <style>{`
+            @media print {
+              main { display: none !important; }
+              body::before {
+                content: "DESCARGA E IMPRESIÓN DESHABILITADA PARA EL PERFIL DE SOLO LECTURA (VISOR / DEMO) — SERVIMETA C.A.";
+                display: block;
+                padding: 40px;
+                text-align: center;
+                font-weight: bold;
+                font-size: 18px;
+                border: 2px solid #601717;
+                margin: 40px;
+              }
+            }
+          `}</style>
+        )}
+
+        <main className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 py-5 flex-grow container-print">
+          {/* Cabecera para impresión PDF con Identidad Corporativa Servimeta C.A. */}
+          <div className="hidden header-print">
+            <div className="flex justify-between items-center pb-3">
+              <div className="flex items-center gap-4">
+                <div>
+                  <h1 className="text-xl font-extrabold text-zinc-950 uppercase tracking-tight">
+                    CATÁLOGO TÉCNICO COMERCIAL DE MATERIALES ELÉCTRICOS
+                  </h1>
+                  <p className="text-xs text-zinc-600 font-medium">
+                    <strong>Servimeta C.A.</strong> (RIF: J-30786992-5) • Inventario Oficial ({materialsData.length} Ítems) • Emitido por: {currentUser.nombre_completo}
+                  </p>
+                </div>
+              </div>
+              <div className="text-right text-xs text-zinc-600">
+                <p>
+                  Fecha: <span className="font-semibold">{printDate}</span>
+                </p>
+                <p className="font-bold text-servimeta-800">
+                  Total ítems listados: <span>{totalItems}</span>
                 </p>
               </div>
             </div>
-            <div className="text-right text-xs text-zinc-600">
-              <p>
-                Fecha: <span className="font-semibold">{printDate}</span>
-              </p>
-              <p className="font-bold text-servimeta-800">
-                Total ítems listados: <span>{totalItems}</span>
-              </p>
-            </div>
           </div>
-        </div>
 
-        <SearchAndFilters
-          searchQuery={searchQuery}
-          onSearchChange={handleSearchChange}
-          selectedCategory={selectedCategory}
-          onCategoryChange={handleCategoryChange}
-          statusFilter={statusFilter}
-          onStatusFilterChange={handleStatusFilterChange}
-          sortBy={sortBy}
-          onSortChange={(val) => {
-            setSortBy(val);
-            setCurrentPage(1);
-          }}
-          viewMode={viewMode}
-          onViewModeChange={handleViewModeChange}
-          itemsPerPage={itemsPerPage}
-          onLimitChange={handleLimitChange}
-          totalItemsCount={materialsData.length}
-          filterCounts={filterCounts}
-          familias={familias}
-          onOpenFamiliasModal={() => setIsFamiliasModalOpen(true)}
-          searchInputRef={searchInputRef}
-        />
-
-        {loading ? (
-          <CatalogSkeleton viewMode={viewMode} count={8} />
-        ) : error ? (
-          <div className="text-center py-16 bg-white rounded-2xl border border-rose-200 shadow-card p-6">
-            <div className="w-14 h-14 bg-rose-50 text-rose-600 border border-rose-100 rounded-2xl flex items-center justify-center mx-auto mb-3">
-              <i className="fa-solid fa-triangle-exclamation text-2xl"></i>
-            </div>
-            <h3 className="font-display text-base font-bold text-zinc-900 mb-1">
-              Error de Conexión con el Backend / PostgreSQL
-            </h3>
-            <p className="text-xs text-rose-700 max-w-lg mx-auto mb-4">{error}</p>
-            <button
-              type="button"
-              onClick={fetchMateriales}
-              className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold rounded-xl transition cursor-pointer inline-flex items-center gap-2"
-            >
-              <i className="fa-solid fa-rotate-right"></i>
-              <span>Reintentar conexión</span>
-            </button>
-          </div>
-        ) : (
-          <>
-            <Pagination
-              position="top"
-              currentPage={safeCurrentPage}
-              totalPages={totalPages}
-              startIndex={startIndex}
-              endIndex={endIndex}
-              totalItems={totalItems}
-              onPageChange={setCurrentPage}
-            />
-
-            <CatalogGrid
-              items={isPrinting ? filteredData : pageItems}
-              customImages={customImages}
-              familiasColorMap={familiasColorMap}
-              currentUser={currentUser}
-              reqItemsMap={reqItemsMap}
-              viewMode={isPrinting ? 'grid' : viewMode}
-              hasActiveFilters={hasActiveFilters}
-              onResetFilters={() => {
-                setSearchQuery('');
-                setSelectedCategory('ALL');
-                setStatusFilter('ALL');
-                setCurrentPage(1);
-              }}
-              onAddToReq={handleAddToReq}
-              onUpdateReqQty={handleUpdateReqQty}
-              onOpenImageModal={(item) => setEditingImageItem(item)}
-              onOpenDatasheet={(item) => setDatasheetItem(item)}
-              onEditMaterial={(item) =>
-                setMaterialModalState({ isOpen: true, mode: 'edit', item })
+          {activeView === 'dashboard' && !isPrinting ? (
+            <DashboardSummary
+              materials={materialsData}
+              familias={familias}
+              filterCounts={filterCounts}
+              reqItems={reqItems}
+              onNavigateToCatalog={handleNavigateToCatalog}
+              onOpenCreateModal={() =>
+                setMaterialModalState({ isOpen: true, mode: 'create', item: null })
               }
-              onDeleteMaterial={handleDeleteMaterial}
-              onToggleStock={handleToggleStock}
+              onOpenRequisitionModal={() => setIsReqModalOpen(true)}
+              canCreate={Boolean(currentUser?.puede_crear)}
+              canComputos={Boolean(currentUser?.puede_computos)}
             />
+          ) : activeView === 'proveedores' && !isPrinting ? (
+            <SuppliersView
+              materials={materialsData}
+              onFilterBySupplier={(supplierName) =>
+                handleNavigateToCatalog({
+                  query: supplierName,
+                  category: 'ALL',
+                  status: 'ALL',
+                })
+              }
+            />
+          ) : (
+            <>
+              <SearchAndFilters
+                searchQuery={searchQuery}
+                onSearchChange={handleSearchChange}
+                selectedCategory={selectedCategory}
+                onCategoryChange={handleCategoryChange}
+                statusFilter={statusFilter}
+                onStatusFilterChange={handleStatusFilterChange}
+                sortBy={sortBy}
+                onSortChange={(val) => {
+                  setSortBy(val);
+                  setCurrentPage(1);
+                }}
+                viewMode={viewMode}
+                onViewModeChange={handleViewModeChange}
+                itemsPerPage={itemsPerPage}
+                onLimitChange={handleLimitChange}
+                totalItemsCount={materialsData.length}
+                filterCounts={filterCounts}
+                familias={familias}
+                onOpenFamiliasModal={() => setIsFamiliasModalOpen(true)}
+              />
 
-            <Pagination
-              position="bottom"
-              currentPage={safeCurrentPage}
-              totalPages={totalPages}
-              startIndex={startIndex}
-              endIndex={endIndex}
-              totalItems={totalItems}
-              onPageChange={setCurrentPage}
-            />
-          </>
-        )}
-      </main>
+              {loading ? (
+                <CatalogSkeleton viewMode={viewMode} count={8} />
+              ) : error ? (
+                <div className="text-center py-16 bg-white rounded-2xl border border-rose-200 shadow-card p-6">
+                  <div className="w-14 h-14 bg-rose-50 text-rose-600 border border-rose-100 rounded-2xl flex items-center justify-center mx-auto mb-3">
+                    <i className="fa-solid fa-triangle-exclamation text-2xl"></i>
+                  </div>
+                  <h3 className="font-display text-base font-bold text-zinc-900 mb-1">
+                    Error de Conexión con el Backend / PostgreSQL
+                  </h3>
+                  <p className="text-xs text-rose-700 max-w-lg mx-auto mb-4">{error}</p>
+                  <button
+                    type="button"
+                    onClick={fetchMateriales}
+                    className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold rounded-xl transition cursor-pointer inline-flex items-center gap-2"
+                  >
+                    <i className="fa-solid fa-rotate-right"></i>
+                    <span>Reintentar conexión</span>
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <Pagination
+                    position="top"
+                    currentPage={safeCurrentPage}
+                    totalPages={totalPages}
+                    startIndex={startIndex}
+                    endIndex={endIndex}
+                    totalItems={totalItems}
+                    onPageChange={setCurrentPage}
+                  />
+
+                  <CatalogGrid
+                    items={isPrinting ? filteredData : pageItems}
+                    customImages={customImages}
+                    familiasColorMap={familiasColorMap}
+                    currentUser={currentUser}
+                    reqItemsMap={reqItemsMap}
+                    viewMode={isPrinting ? 'grid' : viewMode}
+                    hasActiveFilters={hasActiveFilters}
+                    onResetFilters={() => {
+                      setSearchQuery('');
+                      setSelectedCategory('ALL');
+                      setStatusFilter('ALL');
+                      setCurrentPage(1);
+                    }}
+                    onAddToReq={handleAddToReq}
+                    onUpdateReqQty={handleUpdateReqQty}
+                    onOpenImageModal={(item) => setEditingImageItem(item)}
+                    onOpenDatasheet={(item) => setDatasheetItem(item)}
+                    onEditMaterial={(item) =>
+                      setMaterialModalState({ isOpen: true, mode: 'edit', item })
+                    }
+                    onDeleteMaterial={handleDeleteMaterial}
+                    onToggleStock={handleToggleStock}
+                  />
+
+                  <Pagination
+                    position="bottom"
+                    currentPage={safeCurrentPage}
+                    totalPages={totalPages}
+                    startIndex={startIndex}
+                    endIndex={endIndex}
+                    totalItems={totalItems}
+                    onPageChange={setCurrentPage}
+                  />
+                </>
+              )}
+            </>
+          )}
+        </main>
+
+        {/* Pie de Página Corporativo Servimeta C.A. */}
+        <footer className="bg-zinc-950 text-zinc-400 border-t border-zinc-800/90 py-5 px-4 sm:px-6 lg:px-8 mt-8 no-print">
+          <div className="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-3">
+              <span className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-servimeta-600"></span>
+                <strong className="text-white font-display">Servimeta C.A.</strong>
+                <span className="text-zinc-600">•</span>
+                <span className="font-mono text-[11px] text-zinc-400">RIF: J-30786992-5</span>
+              </span>
+            </div>
+            <div className="text-zinc-500 text-center sm:text-right text-[11px]">
+              Catálogo Técnico Comercial de Materiales Eléctricos • Gestión de Inventario y Cómputos Métricos
+            </div>
+          </div>
+        </footer>
+      </div>
 
       {/* Dock flotante rápido de Cómputos Métricos cuando hay ítems activos */}
       {currentUser?.puede_computos && reqItems.length > 0 && !isReqModalOpen && (
-        <div className="fixed bottom-5 right-5 z-40 no-print animate-slide-up">
+        <div className="fixed bottom-20 md:bottom-5 right-4 md:right-5 z-30 no-print animate-slide-up">
           <button
             type="button"
             onClick={() => setIsReqModalOpen(true)}
@@ -1097,34 +1220,27 @@ export default function App() {
         </div>
       )}
 
+      {/* Barra de navegación inferior móvil */}
+      <MobileBottomNav
+        activeView={activeView}
+        onSelectCatalog={() => {
+          setActiveView('catalog');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onTriggerSearch={handleTriggerMobileSearch}
+        onOpenCreateModal={() =>
+          setMaterialModalState({ isOpen: true, mode: 'create', item: null })
+        }
+        onOpenRequisitionModal={() => setIsReqModalOpen(true)}
+        onOpenFamiliasModal={() => setIsFamiliasModalOpen(true)}
+        onOpenDrawer={() => setMobileDrawerOpen(true)}
+        canCreate={Boolean(currentUser?.puede_crear)}
+        canComputos={Boolean(currentUser?.puede_computos)}
+        reqCount={reqItems.length}
+      />
+
       {/* Notificaciones Toast */}
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
-
-      {/* Pie de Página Corporativo Servimeta C.A. */}
-      <footer className="bg-zinc-950 text-zinc-400 border-t border-zinc-800/90 py-5 px-4 sm:px-6 lg:px-8 mt-10 no-print">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-3">
-            {/* Logo de Servimeta oculto temporalmente
-            <div className="bg-white px-2 py-1 rounded-lg">
-              <img
-                src="/logo-servimeta.png"
-                alt="Servimeta C.A."
-                className="h-5 w-auto object-contain"
-              />
-            </div>
-            */}
-            <span className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-servimeta-600"></span>
-              <strong className="text-white font-display">Servimeta C.A.</strong>
-              <span className="text-zinc-600">•</span>
-              <span className="font-mono text-[11px] text-zinc-400">RIF: J-30786992-5</span>
-            </span>
-          </div>
-          <div className="text-zinc-500 text-center sm:text-right text-[11px]">
-            Catálogo Técnico Comercial de Materiales Eléctricos • Gestión de Inventario y Cómputos Métricos
-          </div>
-        </div>
-      </footer>
 
       {/* Modal para asignar o limpiar foto rápida */}
       <ImageModal
@@ -1171,6 +1287,7 @@ export default function App() {
         onSelectFamiliaFilter={(famNombre) => {
           setSelectedCategory(famNombre);
           setCurrentPage(1);
+          setActiveView('catalog');
         }}
         apiBaseUrl={API_BASE}
       />
