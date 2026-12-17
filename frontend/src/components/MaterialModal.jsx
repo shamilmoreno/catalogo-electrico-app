@@ -179,6 +179,11 @@ export default function MaterialModal({
         setPrecioReferencia('');
         setEnStock(true);
       }
+      const handleEsc = (e) => {
+        if (e.key === 'Escape') onClose();
+      };
+      window.addEventListener('keydown', handleEsc);
+      return () => window.removeEventListener('keydown', handleEsc);
     }
   }, [isOpen, mode, item]);
 
@@ -258,42 +263,55 @@ export default function MaterialModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-zinc-950/65 backdrop-blur-sm z-50 flex items-center justify-center p-4 no-print overflow-y-auto">
-      <div className="bg-white rounded-xl max-w-2xl w-full p-6 shadow-2xl border border-zinc-200 border-t-4 border-t-servimeta-800 my-8 max-h-[92vh] overflow-y-auto">
-        <div className="flex justify-between items-center pb-3 mb-4 border-b border-zinc-200">
-          <h3 className="text-base sm:text-lg font-bold text-zinc-900 flex items-center gap-2">
-            <i
-              className={`fa-solid ${
-                mode === 'edit' ? 'fa-pen-to-square text-servimeta-700' : 'fa-plus-circle text-emerald-600'
-              }`}
-            ></i>
-            <span>
-              {mode === 'edit'
-                ? `Editar Material Eléctrico (ID #${item?.id})`
-                : 'Registrar Nuevo Material • Servimeta C.A.'}
-            </span>
-          </h3>
+    <div
+      className="fixed inset-0 bg-zinc-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-5 no-print overflow-y-auto animate-fade-in"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="bg-white rounded-2xl max-w-2xl w-full shadow-float border border-zinc-200/80 my-6 max-h-[92vh] flex flex-col overflow-hidden animate-scale-in">
+        {/* Cabecera */}
+        <div className="bg-zinc-950 text-white px-6 py-4 flex justify-between items-center border-b-2 border-servimeta-800 shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-servimeta-600 to-servimeta-900 flex items-center justify-center border border-servimeta-400/30">
+              <i
+                className={`fa-solid ${
+                  mode === 'edit' ? 'fa-pen-to-square' : 'fa-plus'
+                } text-sm`}
+              ></i>
+            </div>
+            <div>
+              <h3 className="font-display text-sm sm:text-base font-bold text-white">
+                {mode === 'edit'
+                  ? `Editar Material Eléctrico (ID #${item?.id})`
+                  : 'Registrar Nuevo Material'}
+              </h3>
+              <p className="text-[11px] text-zinc-400">
+                <span className="text-servimeta-300 font-semibold">Servimeta C.A.</span> • Ficha técnica e inventario
+              </p>
+            </div>
+          </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-zinc-400 hover:text-zinc-600 p-1 cursor-pointer"
+            className="text-zinc-400 hover:text-white hover:bg-white/10 w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer transition"
+            aria-label="Cerrar modal"
           >
             <i className="fa-solid fa-xmark text-lg"></i>
           </button>
         </div>
 
-        {formError && (
-          <div className="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium flex items-center gap-2">
-            <i className="fa-solid fa-circle-exclamation text-rose-600"></i>
-            <span>{formError}</span>
-          </div>
-        )}
+        <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4 overflow-y-auto flex-grow">
+          {formError && (
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium flex items-center gap-2">
+              <i className="fa-solid fa-circle-exclamation text-rose-600"></i>
+              <span>{formError}</span>
+            </div>
+          )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
-            {/* Título / Nomenclatura */}
             <div className="sm:col-span-8">
-              <label className="block text-xs font-semibold text-zinc-700 mb-1">
+              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
                 Título / Nomenclatura Técnica <span className="text-rose-500">*</span>
               </label>
               <input
@@ -302,34 +320,36 @@ export default function MaterialModal({
                 value={titulo}
                 onChange={(e) => setTitulo(e.target.value)}
                 placeholder='Ej. ABRAZADERA UNIVERSAL AG 4" A 5" 4T'
-                className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-xs uppercase focus:ring-2 focus:ring-servimeta-700 focus:outline-none"
+                className="w-full px-3.5 py-2.5 bg-zinc-50 focus:bg-white border border-zinc-200 rounded-xl text-xs uppercase focus:ring-2 focus:ring-servimeta-600/20 focus:border-servimeta-700 focus:outline-none transition"
               />
             </div>
 
-            {/* Estado en Stock */}
             <div className="sm:col-span-4 flex flex-col justify-end">
-              <label className="block text-xs font-semibold text-zinc-700 mb-1">
-                Disponibilidad en Almacén
+              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                Disponibilidad
               </label>
               <button
                 type="button"
                 onClick={() => setEnStock(!enStock)}
-                className={`w-full py-2 px-3 rounded-lg text-xs font-bold border transition flex items-center justify-center gap-2 cursor-pointer ${
+                className={`w-full py-2.5 px-3 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-2 cursor-pointer ${
                   enStock
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100'
-                    : 'bg-rose-50 text-rose-700 border-rose-300 hover:bg-rose-100'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                    : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
                 }`}
               >
-                <i className={`fa-solid ${enStock ? 'fa-check-circle' : 'fa-ban'}`}></i>
-                <span>{enStock ? 'En Stock (Disponible)' : 'Sin Stock (Agotado)'}</span>
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    enStock ? 'bg-emerald-500' : 'bg-rose-500'
+                  }`}
+                />
+                <span>{enStock ? 'En Stock' : 'Agotado'}</span>
               </button>
             </div>
           </div>
 
-          {/* Familia del Material + Botón de autocompletado eléctrico */}
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
             <div className="sm:col-span-7">
-              <div className="flex items-center justify-between mb-1">
+              <div className="flex items-center justify-between mb-1.5">
                 <label className="block text-xs font-semibold text-zinc-700">
                   Familia del Material <span className="text-rose-500">*</span>
                 </label>
@@ -354,7 +374,7 @@ export default function MaterialModal({
                     setProveedorNombre(getFamilyDefaultSupplier(newCat));
                   }
                 }}
-                className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-servimeta-700 focus:outline-none cursor-pointer"
+                className="w-full px-3.5 py-2.5 border border-zinc-200 rounded-xl text-xs bg-zinc-50 focus:bg-white focus:ring-2 focus:ring-servimeta-600/20 focus:border-servimeta-700 focus:outline-none cursor-pointer transition"
               >
                 {familyList.map((fam) => (
                   <option key={fam.nombre} value={fam.nombre}>
@@ -369,18 +389,17 @@ export default function MaterialModal({
               <button
                 type="button"
                 onClick={handleAutoFill}
-                className="w-full py-2 px-3 bg-servimeta-50 hover:bg-servimeta-100 text-servimeta-800 border border-servimeta-200 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full py-2.5 px-3 bg-servimeta-50 hover:bg-servimeta-100 text-servimeta-800 border border-servimeta-200 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer"
                 title="Genera automáticamente la descripción y analiza siglas como AG, AL, CU, ACSR, 3T, 4T"
               >
                 <i className="fa-solid fa-wand-magic-sparkles"></i>
-                <span>Autocompletar Ficha Técnica</span>
+                <span>Autocompletar Ficha</span>
               </button>
             </div>
           </div>
 
-          {/* Descripción */}
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 mb-1">
+            <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
               Descripción Funcional
             </label>
             <textarea
@@ -388,13 +407,12 @@ export default function MaterialModal({
               value={descripcion}
               onChange={(e) => setDescripcion(e.target.value)}
               placeholder="Descripción técnica de la función del material..."
-              className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-xs focus:ring-2 focus:ring-servimeta-700 focus:outline-none"
+              className="w-full px-3.5 py-2.5 bg-zinc-50 focus:bg-white border border-zinc-200 rounded-xl text-xs focus:ring-2 focus:ring-servimeta-600/20 focus:border-servimeta-700 focus:outline-none transition"
             />
           </div>
 
-          {/* Especificaciones / Nomenclaturas */}
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 mb-1">
+            <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
               Significado de Nomenclaturas / Especificaciones Técnicas
             </label>
             <textarea
@@ -402,12 +420,12 @@ export default function MaterialModal({
               value={especificaciones}
               onChange={(e) => setEspecificaciones(e.target.value)}
               placeholder="Ej. AG: Acero Galvanizado | 3T: 3 Tornillos..."
-              className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-xs focus:ring-2 focus:ring-servimeta-700 focus:outline-none"
+              className="w-full px-3.5 py-2.5 bg-zinc-50 focus:bg-white border border-zinc-200 rounded-xl text-xs focus:ring-2 focus:ring-servimeta-600/20 focus:border-servimeta-700 focus:outline-none transition"
             />
           </div>
 
-          {/* Parámetros de Ingeniería Opcionales (Material Base, Tensión, Norma) */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-zinc-50 p-3 rounded-xl border border-zinc-200">
+          {/* Parámetros de Ingeniería Opcionales */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-zinc-50 p-3.5 rounded-2xl border border-zinc-200/80">
             <div>
               <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
                 Material Constructivo
@@ -416,60 +434,60 @@ export default function MaterialModal({
                 type="text"
                 value={materialBase}
                 onChange={(e) => setMaterialBase(e.target.value)}
-                placeholder="Ej. Acero Galvanizado ASTM A153"
-                className="w-full px-2.5 py-1.5 bg-white border border-zinc-300 rounded-lg text-xs focus:ring-2 focus:ring-servimeta-700 focus:outline-none"
+                placeholder="Acero Galvanizado"
+                className="w-full px-3 py-2 bg-white border border-zinc-200 rounded-xl text-xs focus:ring-2 focus:ring-servimeta-600/20 focus:border-servimeta-700 focus:outline-none"
               />
             </div>
             <div>
               <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
-                Nivel de Tensión Nominal
+                Nivel de Tensión
               </label>
               <input
                 type="text"
                 value={nivelTension}
                 onChange={(e) => setNivelTension(e.target.value)}
-                placeholder="Ej. Media Tensión 13.8 kV / 24 kV"
-                className="w-full px-2.5 py-1.5 bg-white border border-zinc-300 rounded-lg text-xs focus:ring-2 focus:ring-servimeta-700 focus:outline-none"
+                placeholder="13.8 kV / 24 kV"
+                className="w-full px-3 py-2 bg-white border border-zinc-200 rounded-xl text-xs focus:ring-2 focus:ring-servimeta-600/20 focus:border-servimeta-700 focus:outline-none"
               />
             </div>
             <div>
               <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
-                Normas Técnicas de Referencia
+                Normas de Referencia
               </label>
               <input
                 type="text"
                 value={normaTecnica}
                 onChange={(e) => setNormaTecnica(e.target.value)}
-                placeholder="Ej. CORPOELEC / ANSI C135.1"
-                className="w-full px-2.5 py-1.5 bg-white border border-zinc-300 rounded-lg text-xs focus:ring-2 focus:ring-servimeta-700 focus:outline-none"
+                placeholder="CORPOELEC / ANSI"
+                className="w-full px-3 py-2 bg-white border border-zinc-200 rounded-xl text-xs focus:ring-2 focus:ring-servimeta-600/20 focus:border-servimeta-700 focus:outline-none"
               />
             </div>
           </div>
 
-          {/* Sección de Proveedor de Referencia y Procura */}
-          <div className="bg-amber-50/60 p-3.5 rounded-xl border border-amber-200 space-y-3">
-            <h4 className="text-xs font-bold text-amber-900 uppercase flex items-center gap-1.5">
+          {/* Sección de Proveedor */}
+          <div className="bg-amber-50/50 p-4 rounded-2xl border border-amber-200/80 space-y-3">
+            <h4 className="text-[11px] font-bold text-amber-900 uppercase tracking-wider flex items-center gap-1.5">
               <i className="fa-solid fa-store text-amber-600"></i>
-              <span>Proveedor de Referencia donde Comprar / Cotizar</span>
+              <span>Proveedor de Referencia y Procura</span>
             </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
               <div className="sm:col-span-8">
                 <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
-                  Nombre del Proveedor / Fabricante / Tienda
+                  Proveedor / Fabricante / Tienda
                 </label>
                 <input
                   type="text"
                   value={proveedorNombre}
                   onChange={(e) => setProveedorNombre(e.target.value)}
-                  placeholder="Ej. Suministros Eléctricos C.A. / Hubbell / 3M / Elecon"
-                  className="w-full px-3 py-1.5 bg-white border border-zinc-300 rounded-lg text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none"
+                  placeholder="Ej. Suministros Eléctricos C.A."
+                  className="w-full px-3 py-2 bg-white border border-zinc-200 rounded-xl text-xs focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 focus:outline-none"
                 />
               </div>
 
               <div className="sm:col-span-4">
                 <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
-                  Precio Ref. Unitario (USD $)
+                  Precio Ref. (USD $)
                 </label>
                 <input
                   type="number"
@@ -477,43 +495,43 @@ export default function MaterialModal({
                   min="0"
                   value={precioReferencia}
                   onChange={(e) => setPrecioReferencia(e.target.value)}
-                  placeholder="Ej. 14.50"
-                  className="w-full px-3 py-1.5 bg-white border border-zinc-300 rounded-lg text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none"
+                  placeholder="14.50"
+                  className="w-full px-3 py-2 bg-white border border-zinc-200 rounded-xl text-xs font-mono focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 focus:outline-none"
                 />
               </div>
 
               <div className="sm:col-span-6">
                 <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
-                  Teléfono / WhatsApp / Correo / Ubicación
+                  Contacto / Ubicación
                 </label>
                 <input
                   type="text"
                   value={proveedorContacto}
                   onChange={(e) => setProveedorContacto(e.target.value)}
-                  placeholder="Ej. +58 414-0000000 / ventas@proveedor.com"
-                  className="w-full px-3 py-1.5 bg-white border border-zinc-300 rounded-lg text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none"
+                  placeholder="+58 414-0000000 / ventas@..."
+                  className="w-full px-3 py-2 bg-white border border-zinc-200 rounded-xl text-xs focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 focus:outline-none"
                 />
               </div>
 
               <div className="sm:col-span-6">
                 <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
-                  Enlace Web de Compra / Catálogo del Proveedor
+                  Enlace Web de Compra
                 </label>
                 <input
                   type="url"
                   value={proveedorUrl}
                   onChange={(e) => setProveedorUrl(e.target.value)}
                   placeholder="https://tienda-electrica.com/producto"
-                  className="w-full px-3 py-1.5 bg-white border border-zinc-300 rounded-lg text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none"
+                  className="w-full px-3 py-2 bg-white border border-zinc-200 rounded-xl text-xs focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 focus:outline-none"
                 />
               </div>
             </div>
           </div>
 
-          {/* Subir Imagen desde PC o URL */}
+          {/* Subir Imagen */}
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 mb-1">
-              Imagen del Material (Subir desde tu PC o pegar URL — se guarda en <code className="text-servimeta-800">imagen_url</code>)
+            <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+              Imagen del Material
             </label>
             <div className="flex flex-wrap sm:flex-nowrap gap-2">
               <input
@@ -527,10 +545,10 @@ export default function MaterialModal({
                 type="button"
                 disabled={uploading}
                 onClick={() => fileInputRef.current?.click()}
-                className="px-3.5 py-2 bg-servimeta-800 hover:bg-servimeta-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer shadow-sm"
+                className="px-3.5 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer shadow-sm transition"
               >
                 <i className={`fa-solid ${uploading ? 'fa-circle-notch fa-spin' : 'fa-upload'}`}></i>
-                <span>{uploading ? 'Subiendo...' : 'Subir desde mi PC'}</span>
+                <span>{uploading ? 'Subiendo...' : 'Subir desde PC'}</span>
               </button>
 
               <input
@@ -538,14 +556,14 @@ export default function MaterialModal({
                 value={imagenUrl}
                 onChange={(e) => setImagenUrl(e.target.value)}
                 placeholder="O pega un enlace https://ejemplo.com/foto.jpg"
-                className="flex-grow px-3 py-2 border border-zinc-300 rounded-lg text-xs focus:ring-2 focus:ring-servimeta-700 focus:outline-none"
+                className="flex-grow px-3.5 py-2.5 bg-zinc-50 focus:bg-white border border-zinc-200 rounded-xl text-xs focus:ring-2 focus:ring-servimeta-600/20 focus:border-servimeta-700 focus:outline-none transition"
               />
 
               {imagenUrl && (
                 <button
                   type="button"
                   onClick={() => setImagenUrl('')}
-                  className="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-lg text-xs font-medium cursor-pointer shrink-0"
+                  className="px-3 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-xs font-medium cursor-pointer shrink-0 transition"
                 >
                   Limpiar
                 </button>
@@ -553,11 +571,11 @@ export default function MaterialModal({
             </div>
 
             {imagenUrl.trim() && (
-              <div className="mt-2 border border-zinc-200 rounded-lg p-2 bg-zinc-50 text-center">
+              <div className="mt-2.5 border border-zinc-200/80 rounded-xl p-2 bg-zinc-50 text-center">
                 <img
                   src={resolveMediaUrl(imagenUrl)}
                   alt="Vista previa"
-                  className="h-24 object-contain mx-auto rounded bg-white p-1 border border-zinc-100"
+                  className="h-24 object-contain mx-auto rounded-lg bg-white p-1 border border-zinc-100"
                   onError={(e) => {
                     e.target.style.display = 'none';
                   }}
@@ -570,19 +588,19 @@ export default function MaterialModal({
           </div>
 
           {/* Botones de acción */}
-          <div className="flex justify-end items-center gap-2 pt-3 border-t border-zinc-200">
+          <div className="flex justify-end items-center gap-2.5 pt-4 border-t border-zinc-100">
             <button
               type="button"
               disabled={saving || uploading}
               onClick={onClose}
-              className="px-4 py-2 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-semibold rounded-lg cursor-pointer"
+              className="px-4 py-2.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-semibold rounded-xl cursor-pointer transition"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={saving || uploading}
-              className={`px-5 py-2 text-white text-xs font-semibold rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50 ${
+              className={`px-5 py-2.5 text-white text-xs font-semibold rounded-xl shadow-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition ${
                 mode === 'edit'
                   ? 'bg-servimeta-800 hover:bg-servimeta-700'
                   : 'bg-emerald-600 hover:bg-emerald-500'
@@ -591,7 +609,7 @@ export default function MaterialModal({
               <i className={`fa-solid ${mode === 'edit' ? 'fa-floppy-disk' : 'fa-plus'}`}></i>
               <span>
                 {saving
-                  ? 'Guardando en PostgreSQL...'
+                  ? 'Guardando...'
                   : mode === 'edit'
                   ? 'Guardar Cambios'
                   : 'Crear Material'}

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { CategorySVG } from './ProductCard';
 import { apiFetch, resolveMediaUrl } from '../utils/api';
 
@@ -21,7 +21,7 @@ function analyzeElectricalParameters(item) {
   } else if (/PORCELANA/.test(upper)) {
     materialBase = 'Porcelana Electrotécnica Vitrificada (ANSI C29)';
   } else if (/POLIMERIC|SILICON/.test(upper)) {
-    materialBase = ' Caucho de Silicona / Polimérico Hidrofóbico';
+    materialBase = 'Caucho de Silicona / Polimérico Hidrofóbico';
   } else if (/PVC|PLASTIC|PEAD/.test(upper)) {
     materialBase = 'Polímero Termoplástico Aislante (PVC / PEAD)';
   } else if (/CONCRETO|HIERRO/.test(upper)) {
@@ -96,6 +96,17 @@ export default function DatasheetModal({
   const [showEmbeddedPdf, setShowEmbeddedPdf] = useState(false);
   const pdfInputRef = useRef(null);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    setShowEmbeddedPdf(false);
+    setPdfError('');
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isOpen, item?.id]);
+
   if (!isOpen || !item) return null;
 
   const activeImage = resolveMediaUrl(item.imagen_url || customImg);
@@ -160,7 +171,7 @@ export default function DatasheetModal({
 
     const imageBlock = activeImage
       ? `<img src="${activeImage}" alt="${item.title}" style="max-height:220px;max-width:100%;object-fit:contain;" />`
-      : `<div style="padding:30px;text-align:center;color:#0284c7;font-weight:bold;font-size:16px;border:2px dashed #cbd5e1;border-radius:8px;width:80%;">ESQUEMA TÉCNICO ESTÁNDAR<br/><span style="font-size:12px;color:#64748b;">${item.category}</span></div>`;
+      : `<div style="padding:30px;text-align:center;color:#601717;font-weight:bold;font-size:15px;border:2px dashed #d4d4d8;border-radius:8px;width:80%;">ESQUEMA TÉCNICO ESTÁNDAR<br/><span style="font-size:12px;color:#71717a;">${item.category}</span></div>`;
 
     const printWindow = window.open('', '_blank', 'width=900,height=800');
     if (!printWindow) return;
@@ -172,29 +183,29 @@ export default function DatasheetModal({
         <meta charset="UTF-8" />
         <title>Ficha Técnica ${tech.codigoCatalogo} - ${item.title}</title>
         <style>
-          body { font-family: 'Segoe UI', Arial, sans-serif; color: #0f172a; margin: 32px; font-size: 12.5px; line-height: 1.5; }
-          .top-bar { border-bottom: 4px solid #0284c7; padding-bottom: 14px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
-          .doc-type { font-size: 11px; font-weight: 800; color: #0284c7; letter-spacing: 1px; text-transform: uppercase; }
-          .doc-title { font-size: 20px; font-weight: 800; color: #0f172a; margin: 2px 0 0 0; }
-          .code-box { background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 6px; text-align: right; font-family: monospace; }
-          .hero { display: grid; grid-template-columns: 280px 1fr; gap: 20px; margin-bottom: 22px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px; background: #f8fafc; }
-          .img-box { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; height: 230px; display: flex; align-items: center; justify-content: center; padding: 8px; }
-          .section-title { font-size: 12px; font-weight: 800; text-transform: uppercase; background: #0f172a; color: #fff; padding: 7px 12px; border-radius: 4px; margin: 18px 0 10px 0; letter-spacing: 0.5px; }
+          body { font-family: 'Segoe UI', Arial, sans-serif; color: #18181b; margin: 32px; font-size: 12.5px; line-height: 1.5; }
+          .top-bar { border-bottom: 4px solid #601717; padding-bottom: 14px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+          .doc-type { font-size: 11px; font-weight: 800; color: #601717; letter-spacing: 1px; text-transform: uppercase; }
+          .doc-title { font-size: 20px; font-weight: 800; color: #09090b; margin: 2px 0 0 0; }
+          .code-box { background: #18181b; color: #fff; padding: 8px 14px; border-radius: 6px; text-align: right; font-family: monospace; }
+          .hero { display: grid; grid-template-columns: 280px 1fr; gap: 20px; margin-bottom: 22px; border: 1px solid #d4d4d8; border-radius: 8px; padding: 16px; background: #fafafa; }
+          .img-box { background: #ffffff; border: 1px solid #e4e4e7; border-radius: 6px; height: 230px; display: flex; align-items: center; justify-content: center; padding: 8px; }
+          .section-title { font-size: 12px; font-weight: 800; text-transform: uppercase; background: #18181b; color: #fff; padding: 7px 12px; border-radius: 4px; margin: 18px 0 10px 0; letter-spacing: 0.5px; border-left: 4px solid #9e2626; }
           table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
-          th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; font-size: 12px; }
-          th { width: 34%; background: #f1f5f9; color: #334155; font-weight: 700; }
-          .info-box { border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px; background: #ffffff; margin-bottom: 14px; }
-          .footer { margin-top: 40px; border-top: 2px solid #cbd5e1; padding-top: 12px; display: flex; justify-content: space-between; font-size: 11px; color: #64748b; }
+          th, td { border: 1px solid #d4d4d8; padding: 8px 10px; text-align: left; font-size: 12px; }
+          th { width: 34%; background: #f4f4f5; color: #3f3f46; font-weight: 700; }
+          .info-box { border: 1px solid #d4d4d8; border-radius: 6px; padding: 12px; background: #ffffff; margin-bottom: 14px; }
+          .footer { margin-top: 40px; border-top: 2px solid #d4d4d8; padding-top: 12px; display: flex; justify-content: space-between; font-size: 11px; color: #71717a; }
         </style>
       </head>
       <body>
         <div class="top-bar">
           <div>
-            <div class="doc-type">Hoja de Datos Técnicos (Datasheet de Ingeniería Eléctrica)</div>
+            <div class="doc-type">Servimeta C.A. • Hoja de Datos Técnicos (Datasheet)</div>
             <h1 class="doc-title">${item.title}</h1>
           </div>
           <div class="code-box">
-            <div style="font-size:10px;color:#94a3b8;">CÓDIGO CATÁLOGO</div>
+            <div style="font-size:10px;color:#a1a1aa;">CÓDIGO CATÁLOGO</div>
             <div style="font-size:16px;font-weight:bold;">${tech.codigoCatalogo}</div>
           </div>
         </div>
@@ -270,7 +281,7 @@ export default function DatasheetModal({
         </div>
 
         <div class="footer">
-          <div>Catálogo Técnico de Materiales Eléctricos • Base de Datos Oficial PostgreSQL (db_catalogo)</div>
+          <div>Servimeta C.A. (RIF: J-30786992-5) • Catálogo Técnico de Materiales Eléctricos</div>
           <div>Fecha de Emisión: ${fecha}</div>
         </div>
 
@@ -284,24 +295,29 @@ export default function DatasheetModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-6 no-print overflow-y-auto">
-      <div className="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-slate-200 flex flex-col max-h-[92vh] overflow-hidden">
+    <div
+      className="fixed inset-0 bg-zinc-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-6 no-print overflow-y-auto animate-fade-in"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="bg-white rounded-2xl max-w-4xl w-full shadow-float border border-zinc-200/80 flex flex-col max-h-[92vh] overflow-hidden animate-scale-in">
         {/* Cabecera de la Ficha Técnica */}
-        <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="bg-sky-600 p-2.5 rounded-lg text-white shadow">
-              <i className="fa-solid fa-file-invoice text-xl"></i>
+        <div className="bg-zinc-950 text-white px-6 py-4 flex items-center justify-between gap-4 border-b-2 border-servimeta-800">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-servimeta-600 to-servimeta-900 border border-servimeta-400/30 flex items-center justify-center text-white shadow shrink-0">
+              <i className="fa-solid fa-file-invoice text-lg"></i>
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="bg-sky-500/20 text-sky-300 border border-sky-400/30 font-mono text-xs font-bold px-2 py-0.5 rounded">
+                <span className="bg-servimeta-500/20 text-servimeta-200 border border-servimeta-400/30 font-mono text-[11px] font-bold px-2 py-0.5 rounded-md">
                   {tech.codigoCatalogo}
                 </span>
-                <span className="text-xs text-slate-400 font-semibold uppercase">
-                  Ficha Técnica Detallada (Datasheet)
+                <span className="text-[11px] text-zinc-400 font-semibold uppercase tracking-wider">
+                  Ficha Técnica de Ingeniería
                 </span>
               </div>
-              <h2 className="text-base sm:text-lg font-bold text-white leading-snug mt-0.5">
+              <h2 className="font-display text-sm sm:text-base font-bold text-white leading-snug mt-0.5 truncate">
                 {item.title}
               </h2>
             </div>
@@ -310,34 +326,40 @@ export default function DatasheetModal({
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-white p-1.5 cursor-pointer"
+            className="text-zinc-400 hover:text-white hover:bg-white/10 w-8 h-8 rounded-lg flex items-center justify-center transition cursor-pointer shrink-0"
+            aria-label="Cerrar ficha técnica"
           >
-            <i className="fa-solid fa-xmark text-xl"></i>
+            <i className="fa-solid fa-xmark text-lg"></i>
           </button>
         </div>
 
         {/* Cuerpo de la Ficha Técnica */}
-        <div className="p-6 overflow-y-auto flex-grow space-y-6">
-          {/* Bloque Superior: Imagen Grande + Tabla de Parámetros Técnicos */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+        <div className="p-5 sm:p-6 overflow-y-auto flex-grow space-y-5 bg-[#f8f9fb]">
+          {/* Bloque Superior: Visor + Tabla de Parámetros Técnicos */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
             {/* Visor de Imagen / Esquema Vectorial */}
-            <div className="md:col-span-5 bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col items-center justify-between min-h-[260px]">
+            <div className="md:col-span-5 bg-white border border-zinc-200/80 rounded-2xl p-4 flex flex-col items-center justify-between min-h-[260px] shadow-card">
               <div className="w-full flex items-center justify-between text-xs">
-                <span className="font-mono font-bold text-slate-500">
+                <span className="font-mono font-bold text-zinc-500 bg-zinc-100 px-2 py-0.5 rounded-md">
                   ID #{item.id}
                 </span>
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border flex items-center gap-1.5 ${
                     item.en_stock !== false
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                       : 'bg-rose-50 text-rose-700 border-rose-200'
                   }`}
                 >
-                  {item.en_stock !== false ? '● En Stock' : '○ Agotado'}
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      item.en_stock !== false ? 'bg-emerald-500' : 'bg-rose-500'
+                    }`}
+                  />
+                  {item.en_stock !== false ? 'En Stock' : 'Agotado'}
                 </span>
               </div>
 
-              <div className="w-full h-48 flex items-center justify-center my-2 bg-white rounded-lg border border-slate-100 p-2">
+              <div className="w-full h-48 flex items-center justify-center my-2 bg-zinc-50/70 bg-tech-dots-light rounded-xl border border-zinc-100 p-3">
                 {activeImage ? (
                   <img
                     src={activeImage}
@@ -349,73 +371,73 @@ export default function DatasheetModal({
                 )}
               </div>
 
-              <div className="text-[11px] text-slate-500 text-center font-medium">
+              <div className="text-[11px] text-zinc-500 text-center font-medium">
                 {activeImage ? 'Fotografía Real del Material' : 'Esquema Vectorial Estándar'}
               </div>
             </div>
 
             {/* Tabla de Especificaciones de Ingeniería Eléctrica */}
-            <div className="md:col-span-7 flex flex-col justify-between">
-              <div className="border border-slate-200 rounded-xl overflow-hidden">
-                <div className="bg-slate-800 text-white px-4 py-2 text-xs font-bold uppercase tracking-wide flex items-center gap-2">
-                  <i className="fa-solid fa-bolt text-sky-400"></i>
+            <div className="md:col-span-7 flex flex-col">
+              <div className="bg-white border border-zinc-200/80 rounded-2xl overflow-hidden shadow-card flex-grow">
+                <div className="bg-zinc-900 text-white px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider flex items-center gap-2 border-b border-zinc-800">
+                  <i className="fa-solid fa-bolt text-servimeta-400"></i>
                   <span>Parámetros Técnicos de Ingeniería</span>
                 </div>
-                <table className="w-full text-xs border-collapse divide-y divide-slate-200">
+                <table className="w-full text-xs border-collapse divide-y divide-zinc-100">
                   <tbody>
-                    <tr className="bg-white">
-                      <th className="py-2.5 px-3 text-left font-semibold text-slate-600 bg-slate-50 w-2/5">
+                    <tr>
+                      <th className="py-2.5 px-3.5 text-left font-semibold text-zinc-500 bg-zinc-50/70 w-2/5">
                         Código de Catálogo
                       </th>
-                      <td className="py-2.5 px-3 font-mono font-bold text-slate-900">
-                        {tech.codigoCatalogo} (ID #{item.id})
+                      <td className="py-2.5 px-3.5 font-mono font-bold text-zinc-900">
+                        {tech.codigoCatalogo} <span className="text-zinc-400 font-normal">(ID #{item.id})</span>
                       </td>
                     </tr>
-                    <tr className="bg-white">
-                      <th className="py-2.5 px-3 text-left font-semibold text-slate-600 bg-slate-50">
+                    <tr>
+                      <th className="py-2.5 px-3.5 text-left font-semibold text-zinc-500 bg-zinc-50/70">
                         Familia del Material
                       </th>
-                      <td className="py-2.5 px-3 font-semibold text-sky-800">
+                      <td className="py-2.5 px-3.5 font-semibold text-servimeta-800">
                         {item.category}
                       </td>
                     </tr>
-                    <tr className="bg-white">
-                      <th className="py-2.5 px-3 text-left font-semibold text-slate-600 bg-slate-50">
+                    <tr>
+                      <th className="py-2.5 px-3.5 text-left font-semibold text-zinc-500 bg-zinc-50/70">
                         Material Constructivo
                       </th>
-                      <td className="py-2.5 px-3 text-slate-800 font-medium">
+                      <td className="py-2.5 px-3.5 text-zinc-800 font-medium">
                         {tech.materialBase}
                       </td>
                     </tr>
-                    <tr className="bg-white">
-                      <th className="py-2.5 px-3 text-left font-semibold text-slate-600 bg-slate-50">
+                    <tr>
+                      <th className="py-2.5 px-3.5 text-left font-semibold text-zinc-500 bg-zinc-50/70">
                         Dimensiones / Geometría
                       </th>
-                      <td className="py-2.5 px-3 font-bold text-slate-900">
+                      <td className="py-2.5 px-3.5 font-bold text-zinc-900">
                         {tech.dimensiones}
                       </td>
                     </tr>
-                    <tr className="bg-white">
-                      <th className="py-2.5 px-3 text-left font-semibold text-slate-600 bg-slate-50">
+                    <tr>
+                      <th className="py-2.5 px-3.5 text-left font-semibold text-zinc-500 bg-zinc-50/70">
                         Nivel de Tensión / Red
                       </th>
-                      <td className="py-2.5 px-3 text-slate-800">
+                      <td className="py-2.5 px-3.5 text-zinc-800">
                         {tech.nivelTension}
                       </td>
                     </tr>
-                    <tr className="bg-white">
-                      <th className="py-2.5 px-3 text-left font-semibold text-slate-600 bg-slate-50">
+                    <tr>
+                      <th className="py-2.5 px-3.5 text-left font-semibold text-zinc-500 bg-zinc-50/70">
                         Normas de Referencia
                       </th>
-                      <td className="py-2.5 px-3 text-slate-700 font-medium">
+                      <td className="py-2.5 px-3.5 text-zinc-700 font-medium">
                         {tech.normaTecnica}
                       </td>
                     </tr>
-                    <tr className="bg-white">
-                      <th className="py-2.5 px-3 text-left font-semibold text-slate-600 bg-slate-50">
+                    <tr>
+                      <th className="py-2.5 px-3.5 text-left font-semibold text-zinc-500 bg-zinc-50/70">
                         Condición de Instalación
                       </th>
-                      <td className="py-2.5 px-3 text-slate-700">
+                      <td className="py-2.5 px-3.5 text-zinc-700">
                         {tech.instalacion}
                       </td>
                     </tr>
@@ -427,46 +449,46 @@ export default function DatasheetModal({
 
           {/* Descripción y Significado de Nomenclatura */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
-              <h4 className="text-xs font-bold text-slate-800 uppercase mb-1.5 flex items-center gap-1.5">
-                <i className="fa-solid fa-circle-info text-sky-600"></i>
+            <div className="bg-white p-4 rounded-2xl border border-zinc-200/80 shadow-card">
+              <h4 className="text-[11px] font-bold text-zinc-800 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                <i className="fa-solid fa-circle-info text-servimeta-700"></i>
                 <span>Descripción Funcional</span>
               </h4>
-              <p className="text-xs text-slate-700 leading-relaxed">
+              <p className="text-xs text-zinc-600 leading-relaxed">
                 {item.description}
               </p>
             </div>
 
-            <div className="bg-sky-50/70 p-4 rounded-xl border border-sky-200">
-              <h4 className="text-xs font-bold text-sky-900 uppercase mb-1.5 flex items-center gap-1.5">
-                <i className="fa-solid fa-tags text-sky-600"></i>
+            <div className="bg-servimeta-50/50 p-4 rounded-2xl border border-servimeta-200/70 shadow-card">
+              <h4 className="text-[11px] font-bold text-servimeta-900 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                <i className="fa-solid fa-tags text-servimeta-700"></i>
                 <span>Desglose de Nomenclaturas y Siglas</span>
               </h4>
-              <p className="text-xs text-sky-950 leading-relaxed">
+              <p className="text-xs text-servimeta-950/90 leading-relaxed">
                 {item.specs}
               </p>
             </div>
           </div>
 
-          {/* Sección de Proveedor de Referencia donde Comprar / Cotizar */}
-          <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          {/* Sección de Proveedor de Referencia */}
+          <div className="bg-white border border-amber-200/90 rounded-2xl p-4 shadow-card flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <h4 className="text-xs font-bold text-amber-950 uppercase flex items-center gap-1.5">
+                <h4 className="text-[11px] font-bold text-amber-900 uppercase tracking-wider flex items-center gap-1.5">
                   <i className="fa-solid fa-store text-amber-600"></i>
-                  <span>Proveedor de Referencia donde Comprar / Cotizar</span>
+                  <span>Proveedor de Referencia</span>
                 </h4>
                 {item.precio_referencia != null && Number(item.precio_referencia) > 0 && (
-                  <span className="bg-emerald-600 text-white text-xs font-mono font-bold px-2 py-0.5 rounded">
+                  <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-mono font-bold px-2.5 py-0.5 rounded-md tabular-nums">
                     Ref: ${Number(item.precio_referencia).toFixed(2)} USD
                   </span>
                 )}
               </div>
-              <p className="text-sm font-bold text-slate-900">
+              <p className="text-sm font-bold text-zinc-900">
                 {item.proveedor_nombre || 'Distribuidor Autorizado de Materiales Eléctricos'}
               </p>
-              <p className="text-xs text-slate-600">
-                <i className="fa-solid fa-address-book mr-1 text-slate-400"></i>
+              <p className="text-xs text-zinc-500">
+                <i className="fa-solid fa-address-book mr-1.5 text-zinc-400"></i>
                 {item.proveedor_contacto || 'Dpto. de Ventas Industriales / Procura Eléctrica'}
               </p>
             </div>
@@ -477,10 +499,10 @@ export default function DatasheetModal({
                   href={item.proveedor_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3.5 py-2 bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold rounded-lg shadow-sm flex items-center gap-1.5"
+                  className="px-3.5 py-2 bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold rounded-xl shadow-sm flex items-center gap-1.5 transition"
                 >
                   <i className="fa-solid fa-cart-shopping"></i>
-                  <span>Ir a Tienda del Proveedor</span>
+                  <span>Ir a Tienda</span>
                 </a>
               )}
               <a
@@ -489,24 +511,24 @@ export default function DatasheetModal({
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-amber-300 text-xs font-semibold rounded-lg flex items-center gap-1.5"
+                className="px-3.5 py-2 bg-zinc-50 hover:bg-zinc-100 text-zinc-700 border border-zinc-200 text-xs font-semibold rounded-xl flex items-center gap-1.5 transition"
               >
                 <i className="fa-solid fa-magnifying-glass-dollar text-amber-600"></i>
-                <span>Buscar Proveedores Web</span>
+                <span>Buscar Web</span>
               </a>
             </div>
           </div>
 
-          {/* Sección de Hoja de Datos PDF del Fabricante (Adjunto en PostgreSQL) */}
-          <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+          {/* Sección de Hoja de Datos PDF del Fabricante */}
+          <div className="bg-white border border-zinc-200/80 rounded-2xl p-4 shadow-card">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
-                <h4 className="text-xs font-bold text-slate-900 uppercase flex items-center gap-2">
+                <h4 className="text-xs font-bold text-zinc-900 uppercase tracking-wider flex items-center gap-2">
                   <i className="fa-solid fa-file-pdf text-rose-600 text-base"></i>
-                  <span>Catálogo / Hoja de Datos Original del Fabricante (PDF)</span>
+                  <span>Catálogo / Hoja de Datos del Fabricante (PDF)</span>
                 </h4>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  Puedes adjuntar el PDF técnico del fabricante desde tu PC (se guarda en <code className="text-sky-700">backend/uploads/</code> y en la columna <code className="text-sky-700">datasheet_url</code> de PostgreSQL).
+                <p className="text-[11px] text-zinc-500 mt-0.5">
+                  Adjunta el PDF técnico oficial del fabricante para consulta directa desde el catálogo.
                 </p>
               </div>
 
@@ -523,7 +545,7 @@ export default function DatasheetModal({
                     type="button"
                     disabled={uploadingPdf}
                     onClick={() => pdfInputRef.current?.click()}
-                    className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer transition"
+                    className="px-3 py-2 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 cursor-pointer transition"
                   >
                     <i
                       className={`fa-solid ${
@@ -535,7 +557,7 @@ export default function DatasheetModal({
                         ? 'Subiendo PDF...'
                         : item.datasheet_url
                         ? 'Reemplazar PDF'
-                        : 'Subir PDF del Fabricante'}
+                        : 'Subir PDF'}
                     </span>
                   </button>
                 )}
@@ -545,7 +567,7 @@ export default function DatasheetModal({
                     <button
                       type="button"
                       onClick={() => setShowEmbeddedPdf(!showEmbeddedPdf)}
-                      className="px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer"
+                      className="px-3 py-2 bg-servimeta-50 hover:bg-servimeta-100 text-servimeta-800 border border-servimeta-200 text-xs font-semibold rounded-xl flex items-center gap-1.5 cursor-pointer transition"
                     >
                       <i className="fa-solid fa-eye"></i>
                       <span>{showEmbeddedPdf ? 'Ocultar Visor' : 'Ver aquí'}</span>
@@ -554,7 +576,7 @@ export default function DatasheetModal({
                       href={resolvedPdfUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 shadow-sm"
+                      className="px-3 py-2 bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 shadow-sm transition"
                     >
                       <i className="fa-solid fa-up-right-from-square"></i>
                       <span>Abrir PDF</span>
@@ -566,7 +588,7 @@ export default function DatasheetModal({
                   <button
                     type="button"
                     onClick={handleRemoveDatasheetPdf}
-                    className="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs rounded-lg cursor-pointer"
+                    className="w-8 h-8 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs rounded-xl flex items-center justify-center cursor-pointer transition"
                     title="Quitar PDF asociado"
                   >
                     <i className="fa-solid fa-trash-can"></i>
@@ -583,7 +605,7 @@ export default function DatasheetModal({
             )}
 
             {showEmbeddedPdf && resolvedPdfUrl && (
-              <div className="mt-4 border border-slate-300 rounded-lg overflow-hidden h-96">
+              <div className="mt-4 border border-zinc-200 rounded-xl overflow-hidden h-96">
                 <iframe
                   src={resolvedPdfUrl}
                   title="Datasheet PDF"
@@ -595,8 +617,8 @@ export default function DatasheetModal({
         </div>
 
         {/* Pie del Modal con Acciones Rápidas según Permisos */}
-        <div className="bg-slate-50 px-6 py-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+        <div className="bg-white px-6 py-4 border-t border-zinc-200 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             {canEdit && (
               <button
                 type="button"
@@ -604,10 +626,10 @@ export default function DatasheetModal({
                   onClose();
                   onEditMaterial(item);
                 }}
-                className="px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold rounded-xl flex items-center gap-1.5 cursor-pointer transition"
               >
                 <i className="fa-solid fa-pen-to-square"></i>
-                <span>Editar Datos del Material</span>
+                <span>Editar Material</span>
               </button>
             )}
 
@@ -615,10 +637,10 @@ export default function DatasheetModal({
               <button
                 type="button"
                 onClick={() => onAddToReq(item)}
-                className="px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-2 bg-servimeta-50 hover:bg-servimeta-100 text-servimeta-800 border border-servimeta-200 text-xs font-semibold rounded-xl flex items-center gap-1.5 cursor-pointer transition"
               >
                 <i className="fa-solid fa-cart-plus"></i>
-                <span>Agregar a Cómputos Métricos</span>
+                <span>Agregar a Cómputos</span>
               </button>
             )}
           </div>
@@ -628,13 +650,13 @@ export default function DatasheetModal({
               <button
                 type="button"
                 onClick={handlePrintDatasheet}
-                className="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold rounded-lg shadow-sm flex items-center gap-2 cursor-pointer"
+                className="px-4 py-2 bg-servimeta-800 hover:bg-servimeta-700 text-white text-xs font-semibold rounded-xl shadow-sm flex items-center gap-2 cursor-pointer transition"
               >
                 <i className="fa-solid fa-print"></i>
-                <span>Imprimir / Exportar Hoja de Datos (PDF)</span>
+                <span>Imprimir Ficha Técnica (PDF)</span>
               </button>
             ) : (
-              <span className="text-xs font-semibold text-slate-500 bg-slate-200/70 px-3 py-1.5 rounded-lg flex items-center gap-1.5">
+              <span className="text-xs font-semibold text-zinc-500 bg-zinc-100 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
                 <i className="fa-solid fa-lock text-amber-600"></i>
                 <span>Descarga PDF deshabilitada para tu rol</span>
               </span>

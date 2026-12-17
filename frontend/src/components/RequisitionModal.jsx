@@ -28,7 +28,7 @@ export default function RequisitionModal({
   onLoadRequisition,
   apiBaseUrl = 'http://localhost:3000/api',
 }) {
-  const [activeTab, setActiveTab] = useState('builder'); // 'builder' | 'history'
+  const [activeTab, setActiveTab] = useState('builder');
 
   // Metadatos del proyecto
   const [editingReqId, setEditingReqId] = useState(null);
@@ -64,6 +64,11 @@ export default function RequisitionModal({
     if (isOpen) {
       setStatusMsg(null);
       fetchSavedRequisiciones();
+      const handleEsc = (e) => {
+        if (e.key === 'Escape') onClose();
+      };
+      window.addEventListener('keydown', handleEsc);
+      return () => window.removeEventListener('keydown', handleEsc);
     }
   }, [isOpen]);
 
@@ -80,7 +85,6 @@ export default function RequisitionModal({
     0
   );
 
-  // Guardar o actualizar en PostgreSQL (tablas requisiciones y requisicion_items)
   const handleSaveToPostgres = async (asNew = false) => {
     if (!proyecto.trim()) {
       setStatusMsg({
@@ -139,7 +143,6 @@ export default function RequisitionModal({
     }
   };
 
-  // Exportar a CSV compatible con Microsoft Excel (UTF-8 con BOM) con Identidad Servimeta C.A.
   const handleExportCSV = () => {
     if (reqItems.length === 0) return;
 
@@ -190,7 +193,6 @@ export default function RequisitionModal({
       .map((row) => row.join(';'))
       .join('\r\n');
 
-    // BOM UTF-8 (\uFEFF) para que Excel en español abra acentos y columnas con ';' directamente
     const blob = new Blob(['\uFEFF' + allRows], {
       type: 'text/csv;charset=utf-8;',
     });
@@ -206,7 +208,6 @@ export default function RequisitionModal({
     document.body.removeChild(link);
   };
 
-  // Imprimir Planilla Oficial de Requisición / Cómputos Métricos (PDF) con Identidad Servimeta C.A.
   const handlePrintRequisition = () => {
     if (reqItems.length === 0) return;
     const fecha = new Date().toLocaleDateString('es-ES', {
@@ -214,9 +215,6 @@ export default function RequisitionModal({
       month: 'long',
       day: 'numeric',
     });
-
-    // Logo de Servimeta oculto temporalmente
-    // const logoAbsUrl = `${window.location.origin}/logo-servimeta.png`;
 
     const rowsHtml = reqItems
       .map((it, idx) => {
@@ -250,7 +248,6 @@ export default function RequisitionModal({
           body { font-family: 'Segoe UI', Arial, sans-serif; color: #18181b; margin: 28px; font-size: 12px; }
           .header { border-bottom: 4px solid #601717; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
           .brand-wrap { display: flex; align-items: center; gap: 16px; }
-          .brand-logo { height: 50px; width: auto; object-fit: contain; }
           .title { font-size: 17px; font-weight: 800; text-transform: uppercase; margin: 0; color: #09090b; }
           .subtitle { font-size: 11.5px; color: #601717; font-weight: 700; margin: 3px 0 0 0; }
           .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; background: #fafafa; border: 1px solid #d4d4d8; border-left: 4px solid #601717; border-radius: 6px; padding: 12px; margin-bottom: 16px; }
@@ -268,7 +265,6 @@ export default function RequisitionModal({
       <body>
         <div class="header">
           <div class="brand-wrap">
-            <!-- Logo de Servimeta oculto temporalmente -->
             <div>
               <h1 class="title">Planilla de Cómputos Métricos y Requisición de Materiales</h1>
               <p class="subtitle">Servimeta C.A. (RIF: J-30786992-5) • Catálogo Técnico de Infraestructura y Redes Eléctricas</p>
@@ -375,18 +371,23 @@ export default function RequisitionModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-zinc-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-6 no-print overflow-y-auto">
-      <div className="bg-white rounded-2xl max-w-6xl w-full shadow-2xl border border-zinc-200 flex flex-col max-h-[92vh] overflow-hidden">
-        {/* Cabecera del Módulo con Identidad Servimeta C.A. */}
-        <div className="bg-zinc-950 text-white px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b-2 border-servimeta-800">
-          <div className="flex items-center gap-3">
-            <div className="bg-servimeta-800 p-2.5 rounded-lg text-white shadow border border-servimeta-600/40">
-              <i className="fa-solid fa-clipboard-list text-xl"></i>
+    <div
+      className="fixed inset-0 bg-zinc-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-5 no-print overflow-y-auto animate-fade-in"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="bg-white rounded-2xl max-w-6xl w-full shadow-float border border-zinc-200/80 flex flex-col max-h-[92vh] overflow-hidden animate-scale-in">
+        {/* Cabecera */}
+        <div className="bg-zinc-950 text-white px-5 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b-2 border-servimeta-800 shrink-0">
+          <div className="flex items-center gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-servimeta-600 to-servimeta-900 flex items-center justify-center text-white shadow border border-servimeta-400/30 shrink-0">
+              <i className="fa-solid fa-clipboard-list text-base"></i>
             </div>
             <div>
-              <h2 className="text-base sm:text-lg font-bold flex items-center gap-2 flex-wrap">
-                <span>Módulo de Cómputos Métricos y Requisición de Materiales</span>
-                <span className="bg-servimeta-800/40 text-servimeta-200 text-xs px-2.5 py-0.5 rounded-full border border-servimeta-600/40">
+              <h2 className="font-display text-base sm:text-lg font-bold flex items-center gap-2 flex-wrap">
+                <span>Cómputos Métricos y Requisición</span>
+                <span className="bg-white/10 text-zinc-200 text-[11px] font-mono px-2.5 py-0.5 rounded-full border border-white/10 tabular-nums">
                   {totalRenglones} renglones • {totalUnidades} unds.
                 </span>
                 {editingReqCodigo && (
@@ -396,46 +397,46 @@ export default function RequisitionModal({
                 )}
               </h2>
               <p className="text-xs text-zinc-400">
-                <strong className="text-servimeta-300">Servimeta C.A.</strong> • Armado de listas de materiales por obra, cálculo de costos estimados y exportación oficial
+                <strong className="text-servimeta-300">Servimeta C.A.</strong> • Armado de listas de materiales por obra y cálculo de costos
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            {/* Selector de Pestañas */}
-            <div className="bg-zinc-900 p-1 rounded-lg flex text-xs font-semibold border border-zinc-800">
+          <div className="flex items-center justify-between sm:justify-end gap-2">
+            <div className="bg-zinc-900 p-1 rounded-xl flex text-xs font-semibold border border-zinc-800">
               <button
                 type="button"
                 onClick={() => setActiveTab('builder')}
-                className={`px-3 py-1.5 rounded-md transition cursor-pointer flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 tabular-nums ${
                   activeTab === 'builder'
-                    ? 'bg-servimeta-800 text-white shadow'
+                    ? 'bg-servimeta-800 text-white shadow-sm'
                     : 'text-zinc-400 hover:text-white'
                 }`}
               >
                 <i className="fa-solid fa-table-list"></i>
-                <span>Planilla Activa ({totalRenglones})</span>
+                <span>Planilla ({totalRenglones})</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('history')}
-                className={`px-3 py-1.5 rounded-md transition cursor-pointer flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 tabular-nums ${
                   activeTab === 'history'
-                    ? 'bg-servimeta-800 text-white shadow'
+                    ? 'bg-servimeta-800 text-white shadow-sm'
                     : 'text-zinc-400 hover:text-white'
                 }`}
               >
                 <i className="fa-solid fa-database"></i>
-                <span>Guardadas en BD ({savedRequisiciones.length})</span>
+                <span>Historial ({savedRequisiciones.length})</span>
               </button>
             </div>
 
             <button
               type="button"
               onClick={onClose}
-              className="text-zinc-400 hover:text-white p-1.5 ml-2 cursor-pointer"
+              className="text-zinc-400 hover:text-white w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center ml-1 cursor-pointer transition"
+              aria-label="Cerrar modal"
             >
-              <i className="fa-solid fa-xmark text-xl"></i>
+              <i className="fa-solid fa-xmark text-lg"></i>
             </button>
           </div>
         </div>
@@ -443,7 +444,7 @@ export default function RequisitionModal({
         {/* Mensajes de estado */}
         {statusMsg && (
           <div
-            className={`px-6 py-2.5 text-xs font-semibold flex items-center justify-between ${
+            className={`px-6 py-2.5 text-xs font-semibold flex items-center justify-between shrink-0 ${
               statusMsg.type === 'success'
                 ? 'bg-emerald-50 text-emerald-800 border-b border-emerald-200'
                 : 'bg-rose-50 text-rose-800 border-b border-rose-200'
@@ -460,6 +461,7 @@ export default function RequisitionModal({
               <span>{statusMsg.text}</span>
             </div>
             <button
+              type="button"
               onClick={() => setStatusMsg(null)}
               className="text-zinc-400 hover:text-zinc-600 cursor-pointer"
             >
@@ -469,13 +471,13 @@ export default function RequisitionModal({
         )}
 
         {/* Contenido Principal */}
-        <div className="p-6 overflow-y-auto flex-grow space-y-5">
+        <div className="p-5 sm:p-6 overflow-y-auto flex-grow space-y-5 bg-[#f8f9fb]">
           {activeTab === 'builder' ? (
             <>
               {/* Formulario de Cabecera de Obra Eléctrica */}
-              <div className="bg-zinc-50 p-4 rounded-xl border border-zinc-200 grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div className="bg-white p-4 rounded-2xl border border-zinc-200/80 shadow-card grid grid-cols-1 sm:grid-cols-12 gap-3.5">
                 <div className="sm:col-span-5">
-                  <label className="block text-[11px] font-bold text-zinc-700 uppercase mb-1">
+                  <label className="block text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-1">
                     Proyecto / Obra Eléctrica <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -483,12 +485,12 @@ export default function RequisitionModal({
                     value={proyecto}
                     onChange={(e) => setProyecto(e.target.value)}
                     placeholder="Ej. Adecuación Circuito 13.8 kV Zona Industrial"
-                    className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs focus:ring-2 focus:ring-servimeta-700 focus:outline-none"
+                    className="w-full px-3 py-2 bg-zinc-50 focus:bg-white border border-zinc-200 rounded-xl text-xs focus:ring-2 focus:ring-servimeta-600/20 focus:border-servimeta-700 focus:outline-none transition"
                   />
                 </div>
 
                 <div className="sm:col-span-4">
-                  <label className="block text-[11px] font-bold text-zinc-700 uppercase mb-1">
+                  <label className="block text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-1">
                     Ingeniero / Solicitante
                   </label>
                   <input
@@ -496,18 +498,18 @@ export default function RequisitionModal({
                     value={solicitante}
                     onChange={(e) => setSolicitante(e.target.value)}
                     placeholder="Ej. Ing. Electricista Residente"
-                    className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs focus:ring-2 focus:ring-servimeta-700 focus:outline-none"
+                    className="w-full px-3 py-2 bg-zinc-50 focus:bg-white border border-zinc-200 rounded-xl text-xs focus:ring-2 focus:ring-servimeta-600/20 focus:border-servimeta-700 focus:outline-none transition"
                   />
                 </div>
 
                 <div className="sm:col-span-3">
-                  <label className="block text-[11px] font-bold text-zinc-700 uppercase mb-1">
+                  <label className="block text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-1">
                     Nivel de Tensión
                   </label>
                   <select
                     value={nivelTension}
                     onChange={(e) => setNivelTension(e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs focus:ring-2 focus:ring-servimeta-700 focus:outline-none cursor-pointer"
+                    className="w-full px-3 py-2 bg-zinc-50 focus:bg-white border border-zinc-200 rounded-xl text-xs focus:ring-2 focus:ring-servimeta-600/20 focus:border-servimeta-700 focus:outline-none cursor-pointer transition"
                   >
                     {NIVELES_TENSION.map((nt) => (
                       <option key={nt} value={nt}>
@@ -518,7 +520,7 @@ export default function RequisitionModal({
                 </div>
 
                 <div className="sm:col-span-5">
-                  <label className="block text-[11px] font-bold text-zinc-700 uppercase mb-1">
+                  <label className="block text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-1">
                     Ubicación / Subestación / Tramo
                   </label>
                   <input
@@ -526,12 +528,12 @@ export default function RequisitionModal({
                     value={ubicacion}
                     onChange={(e) => setUbicacion(e.target.value)}
                     placeholder="Ej. Subestación Este - Tramo Postes P-01 al P-18"
-                    className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs focus:ring-2 focus:ring-servimeta-700 focus:outline-none"
+                    className="w-full px-3 py-2 bg-zinc-50 focus:bg-white border border-zinc-200 rounded-xl text-xs focus:ring-2 focus:ring-servimeta-600/20 focus:border-servimeta-700 focus:outline-none transition"
                   />
                 </div>
 
                 <div className="sm:col-span-7">
-                  <label className="block text-[11px] font-bold text-zinc-700 uppercase mb-1">
+                  <label className="block text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-1">
                     Observaciones Técnicas / Unidad Constructiva
                   </label>
                   <input
@@ -539,53 +541,55 @@ export default function RequisitionModal({
                     value={observaciones}
                     onChange={(e) => setObservaciones(e.target.value)}
                     placeholder="Ej. Materiales para estructuras tangentes y retenidas según norma CADAFE/CORPOELEC"
-                    className="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-xs focus:ring-2 focus:ring-servimeta-700 focus:outline-none"
+                    className="w-full px-3 py-2 bg-zinc-50 focus:bg-white border border-zinc-200 rounded-xl text-xs focus:ring-2 focus:ring-servimeta-600/20 focus:border-servimeta-700 focus:outline-none transition"
                   />
                 </div>
               </div>
 
               {/* Tabla de Renglones de Cómputos Métricos */}
               {reqItems.length === 0 ? (
-                <div className="text-center py-12 bg-white rounded-xl border border-dashed border-zinc-300">
-                  <i className="fa-solid fa-cart-flatbed text-3xl text-zinc-300 mb-3"></i>
-                  <h4 className="text-sm font-bold text-zinc-700">
-                    La planilla de cómputos métricos está vacía
+                <div className="text-center py-12 bg-white rounded-2xl border border-dashed border-zinc-300">
+                  <div className="w-12 h-12 rounded-2xl bg-zinc-100 text-zinc-400 flex items-center justify-center mx-auto mb-3">
+                    <i className="fa-solid fa-cart-flatbed text-xl"></i>
+                  </div>
+                  <h4 className="font-display text-sm font-bold text-zinc-800">
+                    La planilla de cómputos está vacía
                   </h4>
                   <p className="text-xs text-zinc-500 max-w-md mx-auto mt-1">
-                    Cierra esta ventana y haz clic en el botón{' '}
+                    Cierra esta ventana y haz clic en{' '}
                     <span className="font-semibold text-servimeta-700">
                       "+ Cómputo"
                     </span>{' '}
-                    en cualquiera de las tarjetas del catálogo para ir armando tu lista de materiales.
+                    en cualquier material del catálogo para armar tu lista.
                   </p>
                 </div>
               ) : (
-                <div className="border border-zinc-200 rounded-xl overflow-hidden shadow-sm">
+                <div className="bg-white border border-zinc-200/80 rounded-2xl overflow-hidden shadow-card">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="bg-zinc-900 text-white text-[11px] uppercase border-b-2 border-servimeta-800">
-                          <th className="py-2.5 px-3 text-center w-10">#</th>
-                          <th className="py-2.5 px-3 w-16">ID Cat.</th>
-                          <th className="py-2.5 px-3">Material / Nomenclatura Técnica</th>
-                          <th className="py-2.5 px-3 w-24 text-center">Unidad</th>
-                          <th className="py-2.5 px-3 w-32 text-center">Cantidad</th>
-                          <th className="py-2.5 px-3 w-28 text-right">P. Unit ($)</th>
-                          <th className="py-2.5 px-3 w-28 text-right">Subtotal ($)</th>
-                          <th className="py-2.5 px-3 w-48">Estructura / Apoyo</th>
-                          <th className="py-2.5 px-3 w-10 text-center"></th>
+                        <tr className="bg-zinc-900 text-white text-[11px] uppercase tracking-wider border-b-2 border-servimeta-800">
+                          <th className="py-3 px-3 text-center w-10">#</th>
+                          <th className="py-3 px-3 w-16">ID</th>
+                          <th className="py-3 px-3">Material / Nomenclatura</th>
+                          <th className="py-3 px-3 w-24 text-center">Unidad</th>
+                          <th className="py-3 px-3 w-32 text-center">Cantidad</th>
+                          <th className="py-3 px-3 w-28 text-right">P. Unit ($)</th>
+                          <th className="py-3 px-3 w-28 text-right">Subtotal ($)</th>
+                          <th className="py-3 px-3 w-48">Estructura / Apoyo</th>
+                          <th className="py-3 px-3 w-10 text-center"></th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-zinc-200 text-xs">
+                      <tbody className="divide-y divide-zinc-100 text-xs">
                         {reqItems.map((it, idx) => {
                           const unitPrice = Number(it.precio_referencia) || 0;
                           const subtotal = (Number(it.cantidad) || 0) * unitPrice;
                           return (
-                            <tr key={it.material_id || it.id} className="hover:bg-zinc-50">
-                              <td className="py-2.5 px-3 text-center font-bold text-zinc-500">
+                            <tr key={it.material_id || it.id} className="hover:bg-zinc-50/80 transition-colors">
+                              <td className="py-2.5 px-3 text-center font-mono font-bold text-zinc-400 tabular-nums">
                                 {String(idx + 1).padStart(2, '0')}
                               </td>
-                              <td className="py-2.5 px-3 font-mono text-zinc-600 font-semibold">
+                              <td className="py-2.5 px-3 font-mono text-zinc-600 font-semibold tabular-nums">
                                 #{it.material_id || it.id}
                               </td>
                               <td className="py-2.5 px-3">
@@ -600,7 +604,7 @@ export default function RequisitionModal({
                                       unidad: e.target.value,
                                     })
                                   }
-                                  className="px-2 py-1 border border-zinc-300 rounded bg-white text-xs font-semibold text-zinc-800 focus:ring-1 focus:ring-servimeta-700"
+                                  className="px-2 py-1 border border-zinc-200 rounded-lg bg-zinc-50 text-xs font-semibold text-zinc-800 focus:ring-1 focus:ring-servimeta-700"
                                 >
                                   {UNIDADES.map((u) => (
                                     <option key={u} value={u}>
@@ -618,9 +622,9 @@ export default function RequisitionModal({
                                         cantidad: Math.max(1, (Number(it.cantidad) || 1) - 1),
                                       })
                                     }
-                                    className="w-6 h-6 rounded bg-zinc-200 hover:bg-zinc-300 text-zinc-700 font-bold flex items-center justify-center cursor-pointer"
+                                    className="w-6 h-6 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-700 font-bold flex items-center justify-center cursor-pointer transition"
                                   >
-                                    -
+                                    −
                                   </button>
                                   <input
                                     type="number"
@@ -632,7 +636,7 @@ export default function RequisitionModal({
                                         cantidad: e.target.value,
                                       })
                                     }
-                                    className="w-14 text-center px-1 py-1 border border-zinc-300 rounded font-bold text-zinc-900"
+                                    className="w-14 text-center px-1 py-1 border border-zinc-200 rounded-lg font-mono font-bold text-zinc-900 tabular-nums"
                                   />
                                   <button
                                     type="button"
@@ -641,7 +645,7 @@ export default function RequisitionModal({
                                         cantidad: (Number(it.cantidad) || 0) + 1,
                                       })
                                     }
-                                    className="w-6 h-6 rounded bg-zinc-200 hover:bg-zinc-300 text-zinc-700 font-bold flex items-center justify-center cursor-pointer"
+                                    className="w-6 h-6 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-700 font-bold flex items-center justify-center cursor-pointer transition"
                                   >
                                     +
                                   </button>
@@ -660,11 +664,11 @@ export default function RequisitionModal({
                                     })
                                   }
                                   placeholder="0.00"
-                                  className="w-20 text-right px-1.5 py-1 border border-zinc-200 rounded font-mono text-xs text-zinc-800 focus:ring-1 focus:ring-servimeta-700 focus:outline-none"
+                                  className="w-20 text-right px-2 py-1 border border-zinc-200 rounded-lg font-mono text-xs text-zinc-800 focus:ring-1 focus:ring-servimeta-700 focus:outline-none tabular-nums"
                                 />
                               </td>
-                              <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-700">
-                                {subtotal > 0 ? `$${subtotal.toFixed(2)}` : '-'}
+                              <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-700 tabular-nums">
+                                {subtotal > 0 ? `$${subtotal.toFixed(2)}` : '—'}
                               </td>
                               <td className="py-2.5 px-3">
                                 <input
@@ -675,15 +679,15 @@ export default function RequisitionModal({
                                       nota_tecnica: e.target.value,
                                     })
                                   }
-                                  placeholder="Ej. Poste P-05 / Retenida"
-                                  className="w-full px-2 py-1 border border-zinc-200 rounded text-xs focus:ring-1 focus:ring-servimeta-700 focus:outline-none"
+                                  placeholder="Ej. Poste P-05"
+                                  className="w-full px-2.5 py-1 border border-zinc-200 rounded-lg text-xs focus:ring-1 focus:ring-servimeta-700 focus:outline-none"
                                 />
                               </td>
                               <td className="py-2.5 px-3 text-center">
                                 <button
                                   type="button"
                                   onClick={() => onRemoveItem(it.material_id || it.id)}
-                                  className="text-zinc-400 hover:text-rose-600 p-1 cursor-pointer"
+                                  className="w-7 h-7 rounded-lg text-zinc-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center cursor-pointer transition"
                                   title="Quitar renglón"
                                 >
                                   <i className="fa-solid fa-trash-can"></i>
@@ -704,13 +708,13 @@ export default function RequisitionModal({
               {loadingHistory ? (
                 <div className="text-center py-12 text-zinc-500 text-xs">
                   <i className="fa-solid fa-circle-notch fa-spin text-xl text-servimeta-700 mb-2"></i>
-                  <p>Consultando requisiciones en PostgreSQL (db_catalogo)...</p>
+                  <p>Consultando requisiciones en PostgreSQL...</p>
                 </div>
               ) : savedRequisiciones.length === 0 ? (
-                <div className="text-center py-12 bg-zinc-50 rounded-xl border border-zinc-200">
+                <div className="text-center py-12 bg-white rounded-2xl border border-zinc-200/80">
                   <i className="fa-solid fa-folder-open text-3xl text-zinc-300 mb-2"></i>
                   <p className="text-sm font-semibold text-zinc-700">
-                    No hay requisiciones guardadas todavía en PostgreSQL
+                    No hay requisiciones guardadas todavía
                   </p>
                   <p className="text-xs text-zinc-500 mt-1">
                     Arma una planilla en la pestaña activa y pulsa "Guardar en PostgreSQL".
@@ -720,21 +724,21 @@ export default function RequisitionModal({
                 savedRequisiciones.map((req) => (
                   <div
                     key={req.id}
-                    className="bg-white border border-zinc-200 rounded-xl p-4 shadow-sm hover:border-servimeta-400 transition flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+                    className="bg-white border border-zinc-200/80 rounded-2xl p-4 shadow-card hover:border-servimeta-300 transition flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="bg-servimeta-100 text-servimeta-800 text-xs font-mono font-bold px-2.5 py-0.5 rounded border border-servimeta-200">
+                        <span className="bg-servimeta-50 text-servimeta-800 text-xs font-mono font-bold px-2.5 py-0.5 rounded-md border border-servimeta-200">
                           {req.codigo}
                         </span>
-                        <h4 className="text-sm font-bold text-zinc-900">
+                        <h4 className="font-display text-sm font-bold text-zinc-900">
                           {req.proyecto}
                         </h4>
-                        <span className="text-[11px] bg-zinc-100 text-zinc-700 px-2 py-0.5 rounded font-medium">
+                        <span className="text-[11px] bg-zinc-100 text-zinc-700 px-2 py-0.5 rounded-md font-medium">
                           {req.nivel_tension}
                         </span>
                       </div>
-                      <p className="text-xs text-zinc-600">
+                      <p className="text-xs text-zinc-500">
                         <strong>Solicitante:</strong> {req.solicitante || 'N/A'} •{' '}
                         <strong>Ubicación:</strong> {req.ubicacion || 'N/A'} •{' '}
                         <strong>Ítems:</strong> {req.items?.length || 0} renglones •{' '}
@@ -747,7 +751,7 @@ export default function RequisitionModal({
                       <button
                         type="button"
                         onClick={() => handleLoadFromHistory(req)}
-                        className="px-3 py-1.5 bg-servimeta-800 hover:bg-servimeta-700 text-white text-xs font-semibold rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer"
+                        className="px-3.5 py-2 bg-servimeta-800 hover:bg-servimeta-700 text-white text-xs font-semibold rounded-xl shadow-sm flex items-center gap-1.5 cursor-pointer transition"
                       >
                         <i className="fa-solid fa-file-import"></i>
                         <span>Cargar en Planilla</span>
@@ -755,7 +759,7 @@ export default function RequisitionModal({
                       <button
                         type="button"
                         onClick={() => handleDeleteFromHistory(req.id, req.codigo)}
-                        className="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold rounded-lg cursor-pointer"
+                        className="w-8 h-8 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs rounded-xl flex items-center justify-center cursor-pointer transition"
                         title="Eliminar de PostgreSQL"
                       >
                         <i className="fa-solid fa-trash-can"></i>
@@ -770,8 +774,8 @@ export default function RequisitionModal({
 
         {/* Pie de Acciones */}
         {activeTab === 'builder' && (
-          <div className="bg-zinc-50 px-6 py-4 border-t border-zinc-200 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-4">
+          <div className="bg-white px-6 py-4 border-t border-zinc-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
+            <div className="flex flex-wrap items-center gap-3">
               {reqItems.length > 0 && (
                 <button
                   type="button"
@@ -780,15 +784,15 @@ export default function RequisitionModal({
                     setEditingReqCodigo('');
                     onClearAll();
                   }}
-                  className="text-xs text-rose-600 hover:underline font-semibold flex items-center gap-1 cursor-pointer"
+                  className="text-xs text-rose-600 hover:underline font-semibold flex items-center gap-1.5 cursor-pointer"
                 >
                   <i className="fa-solid fa-broom"></i>
-                  <span>Vaciar Planilla Actual</span>
+                  <span>Vaciar Planilla</span>
                 </button>
               )}
               {totalEstimadoUsd > 0 && (
-                <span className="text-xs font-bold text-emerald-800 bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg font-mono">
-                  Total Estimado Ref.: ${totalEstimadoUsd.toFixed(2)} USD
+                <span className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-xl font-mono tabular-nums">
+                  Total Estimado: ${totalEstimadoUsd.toFixed(2)} USD
                 </span>
               )}
             </div>
@@ -798,20 +802,20 @@ export default function RequisitionModal({
                 type="button"
                 disabled={reqItems.length === 0}
                 onClick={handleExportCSV}
-                className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-xs font-semibold rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-xs font-semibold rounded-xl shadow-sm flex items-center gap-1.5 cursor-pointer transition"
               >
                 <i className="fa-solid fa-file-excel"></i>
-                <span>Exportar Excel (.CSV)</span>
+                <span>Excel (.CSV)</span>
               </button>
 
               <button
                 type="button"
                 disabled={reqItems.length === 0}
                 onClick={handlePrintRequisition}
-                className="px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 disabled:opacity-40 text-white text-xs font-semibold rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 disabled:opacity-40 text-white text-xs font-semibold rounded-xl shadow-sm flex items-center gap-1.5 cursor-pointer transition"
               >
                 <i className="fa-solid fa-print text-servimeta-400"></i>
-                <span>Imprimir Planilla Oficial (PDF)</span>
+                <span>Imprimir PDF</span>
               </button>
 
               {editingReqId && (
@@ -819,7 +823,7 @@ export default function RequisitionModal({
                   type="button"
                   disabled={saving || reqItems.length === 0}
                   onClick={() => handleSaveToPostgres(true)}
-                  className="px-3.5 py-2 bg-zinc-700 hover:bg-zinc-600 disabled:opacity-40 text-white text-xs font-semibold rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer"
+                  className="px-3.5 py-2 bg-zinc-700 hover:bg-zinc-600 disabled:opacity-40 text-white text-xs font-semibold rounded-xl shadow-sm flex items-center gap-1.5 cursor-pointer transition"
                   title="Crear un nuevo código de requisición en PostgreSQL"
                 >
                   <i className="fa-solid fa-copy"></i>
@@ -831,15 +835,15 @@ export default function RequisitionModal({
                 type="button"
                 disabled={saving || reqItems.length === 0}
                 onClick={() => handleSaveToPostgres(false)}
-                className="px-4 py-2 bg-servimeta-800 hover:bg-servimeta-700 disabled:opacity-40 text-white text-xs font-semibold rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 bg-servimeta-800 hover:bg-servimeta-700 disabled:opacity-40 text-white text-xs font-semibold rounded-xl shadow-sm flex items-center gap-1.5 cursor-pointer transition"
               >
                 <i className="fa-solid fa-floppy-disk"></i>
                 <span>
                   {saving
-                    ? 'Guardando en BD...'
+                    ? 'Guardando...'
                     : editingReqId
                     ? `Actualizar ${editingReqCodigo}`
-                    : 'Guardar en PostgreSQL'}
+                    : 'Guardar en BD'}
                 </span>
               </button>
             </div>

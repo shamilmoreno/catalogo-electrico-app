@@ -1,7 +1,9 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import Header from './components/Header';
 import SearchAndFilters from './components/SearchAndFilters';
 import CatalogGrid from './components/CatalogGrid';
+import CatalogSkeleton from './components/CatalogSkeleton';
+import ToastContainer from './components/ToastContainer';
 import Pagination from './components/Pagination';
 import ImageModal from './components/ImageModal';
 import MaterialModal from './components/MaterialModal';
@@ -19,6 +21,7 @@ import {
 
 const STORAGE_KEY = 'shamil_custom_catalog_images_613_v11';
 const REQ_STORAGE_KEY = 'shamil_active_requisicion_draft_v1';
+const VIEW_MODE_KEY = 'servimeta_catalog_view_mode_v1';
 const API_URL = `${API_BASE}/materiales`;
 
 const DEMO_USER = {
@@ -223,9 +226,55 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [sortBy, setSortBy] = useState('id_asc');
+  const [viewMode, setViewMode] = useState(() => {
+    try {
+      return localStorage.getItem(VIEW_MODE_KEY) || 'grid';
+    } catch {
+      return 'grid';
+    }
+  });
   const [itemsPerPage, setItemsPerPage] = useState('48');
   const [currentPage, setCurrentPage] = useState(1);
   const [isPrinting, setIsPrinting] = useState(false);
+  const [toasts, setToasts] = useState([]);
+  const searchInputRef = useRef(null);
+
+  const dismissToast = useCallback((id) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const addToast = useCallback((message, type = 'info', title = '') => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setToasts((prev) => [...prev.slice(-3), { id, message, type, title }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3200);
+  }, []);
+
+  const handleViewModeChange = (mode) => {
+    setViewMode(mode);
+    try {
+      localStorage.setItem(VIEW_MODE_KEY, mode);
+    } catch {}
+  };
+
+  // Atajo de teclado "/" o Ctrl/Cmd+K para enfocar el buscador rápidamente
+  useEffect(() => {
+    const handleGlobalKeyDown = (e) => {
+      const tag = document.activeElement?.tagName?.toLowerCase();
+      const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
+      if (e.key === '/' && !isTyping) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, []);
 
   // Al imprimir el catálogo (botón o Ctrl+P), renderizar todos los ítems filtrados y no solo la página actual
   useEffect(() => {
@@ -461,10 +510,10 @@ export default function App() {
     return { inStock, outOfStock, withPhoto, withoutPhoto, withPdf };
   }, [materialsData, customImages]);
 
-  // Filtrado por texto, categoría y estado
+  // Filtrado por texto, categoría y estado + ordenamiento
   const filteredData = useMemo(() => {
     const searchClean = cleanQuery(searchQuery);
-    return materialsData.filter((item) => {
+    const filtered = materialsData.filter((item) => {
       const itemClean = cleanQuery(
         `${item.id} ${item.title} ${item.description} ${item.specs} ${item.proveedor_nombre || ''}`
       );
@@ -482,7 +531,36 @@ export default function App() {
 
       return matchesSearch && matchesCategory && matchesStatus;
     });
-  }, [materialsData, searchQuery, selectedCategory, statusFilter, customImages]);
+
+    if (sortBy === 'id_asc') {
+      return [...filtered].sort((a, b) => Number(a.id) - Number(b.id));
+    }
+    if (sortBy === 'title_asc') {
+      return [...filtered].sort((a, b) =>
+        (a.title || '').localeCompare(b.title || '', 'es')
+      );
+    }
+    if (sortBy === 'price_asc') {
+      return [...filtered].sort((a, b) => {
+        const pa = a.precio_referencia != null ? Number(a.precio_referencia) : Infinity;
+        const pb = b.precio_referencia != null ? Number(b.precio_referencia) : Infinity;
+        return pa - pb;
+      });
+    }
+    if (sortBy === 'price_desc') {
+      return [...filtered].sort((a, b) => {
+        const pa = a.precio_referencia != null ? Number(a.precio_referencia) : -1;
+        const pb = b.precio_referencia != null ? Number(b.precio_referencia) : -1;
+        return pb - pa;
+      });
+    }
+    if (sortBy === 'stock_first') {
+      return [...filtered].sort(
+        (a, b) => Number(b.en_stock !== false) - Number(a.en_stock !== false)
+      );
+    }
+    return filtered;
+  }, [materialsData, searchQuery, selectedCategory, statusFilter, sortBy, customImages]);
 
   // Cálculo de paginación
   const totalItems = filteredData.length;
@@ -552,6 +630,7 @@ export default function App() {
         },
       ];
     });
+    addToast(item.title, 'success', 'Agregado a Cómputos');
   };
 
   const handleUpdateReqQty = (materialId, newQty) => {
@@ -629,6 +708,7 @@ export default function App() {
       setMaterialModalState({ isOpen: false, mode: 'create', item: null });
       setCurrentPage(1);
       fetchFamilias();
+      addToast(newItem.title, 'success', 'Material registrado');
     } else {
       const res = await apiFetch(`/materiales/${formData.id}`, {
         method: 'PUT',
@@ -671,6 +751,7 @@ export default function App() {
       persistCustomImages(nextCustomImages);
       setMaterialModalState({ isOpen: false, mode: 'create', item: null });
       fetchFamilias();
+      addToast(updatedItem.title, 'success', 'Material actualizado');
     }
   };
 
@@ -695,8 +776,9 @@ export default function App() {
 
       setMaterialsData((prev) => prev.filter((m) => m.id !== item.id));
       fetchFamilias();
+      addToast(item.title, 'info', 'Material eliminado');
     } catch (err) {
-      alert(`Error al eliminar material: ${err.message}`);
+      addToast(err.message, 'error', 'Error al eliminar');
     }
   };
 
@@ -714,9 +796,15 @@ export default function App() {
             m.id === item.id ? { ...m, en_stock: nextStock } : m
           )
         );
+        addToast(
+          `${item.title} marcado como ${nextStock ? 'En Stock' : 'Agotado'}`,
+          nextStock ? 'success' : 'info',
+          'Disponibilidad actualizada'
+        );
       }
     } catch (err) {
       console.error('Error al cambiar estado de stock:', err);
+      addToast('No se pudo actualizar el estado de stock.', 'error', 'Error');
     }
   };
 
@@ -786,8 +874,16 @@ export default function App() {
     day: 'numeric',
   });
 
+  const hasActiveFilters =
+    Boolean(searchQuery) || selectedCategory !== 'ALL' || statusFilter !== 'ALL';
+
+  const reqEstimatedUsd = reqItems.reduce(
+    (acc, it) => acc + (Number(it.cantidad) || 0) * (Number(it.precio_referencia) || 0),
+    0
+  );
+
   return (
-    <div className="bg-zinc-100 min-h-screen text-zinc-800 flex flex-col">
+    <div className="bg-[#f6f7f9] min-h-screen text-zinc-900 flex flex-col">
       <Header
         totalCount={materialsData.length}
         familiasCount={familias.length || 11}
@@ -805,14 +901,14 @@ export default function App() {
 
       {/* Banner informativo cuando se está navegando en Modo Demo Simple sin loguearse */}
       {currentUser.isDemo && (
-        <div className="bg-amber-950 text-amber-100 border-b border-amber-700/60 px-4 py-2.5 text-xs no-print">
+        <div className="bg-zinc-900 text-amber-100 border-b border-amber-500/30 px-4 py-2 text-xs no-print">
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-center sm:text-left">
-              <span className="bg-amber-500 text-zinc-950 font-extrabold px-2 py-0.5 rounded text-[10px] uppercase tracking-wider shrink-0">
-                Modo Demo Simple
+            <div className="flex items-center gap-2.5 text-center sm:text-left">
+              <span className="bg-amber-400 text-zinc-950 font-extrabold px-2 py-0.5 rounded-md text-[10px] uppercase tracking-wider shrink-0">
+                Modo Demo
               </span>
-              <span>
-                Estás viendo una demostración de consulta rápida sin iniciar sesión. Para crear, editar o gestionar cómputos, inicia sesión con tu cuenta.
+              <span className="text-zinc-300">
+                Vista de consulta rápida sin sesión. Inicia sesión para crear, editar o gestionar cómputos.
               </span>
             </div>
             <button
@@ -885,28 +981,41 @@ export default function App() {
           onCategoryChange={handleCategoryChange}
           statusFilter={statusFilter}
           onStatusFilterChange={handleStatusFilterChange}
+          sortBy={sortBy}
+          onSortChange={(val) => {
+            setSortBy(val);
+            setCurrentPage(1);
+          }}
+          viewMode={viewMode}
+          onViewModeChange={handleViewModeChange}
           itemsPerPage={itemsPerPage}
           onLimitChange={handleLimitChange}
           totalItemsCount={materialsData.length}
           filterCounts={filterCounts}
           familias={familias}
           onOpenFamiliasModal={() => setIsFamiliasModalOpen(true)}
+          searchInputRef={searchInputRef}
         />
 
         {loading ? (
-          <div className="text-center py-20 bg-white rounded-xl border border-zinc-200 shadow-sm">
-            <i className="fa-solid fa-circle-notch fa-spin text-3xl text-servimeta-700 mb-3"></i>
-            <p className="text-sm font-medium text-zinc-600">
-              Cargando catálogo técnico de Servimeta C.A....
-            </p>
-          </div>
+          <CatalogSkeleton viewMode={viewMode} count={8} />
         ) : error ? (
-          <div className="text-center py-16 bg-rose-50 rounded-xl border border-rose-200 p-6">
-            <i className="fa-solid fa-triangle-exclamation text-3xl text-rose-600 mb-3"></i>
-            <h3 className="text-base font-bold text-rose-900 mb-1">
+          <div className="text-center py-16 bg-white rounded-2xl border border-rose-200 shadow-card p-6">
+            <div className="w-14 h-14 bg-rose-50 text-rose-600 border border-rose-100 rounded-2xl flex items-center justify-center mx-auto mb-3">
+              <i className="fa-solid fa-triangle-exclamation text-2xl"></i>
+            </div>
+            <h3 className="font-display text-base font-bold text-zinc-900 mb-1">
               Error de Conexión con el Backend / PostgreSQL
             </h3>
-            <p className="text-xs text-rose-700 max-w-lg mx-auto">{error}</p>
+            <p className="text-xs text-rose-700 max-w-lg mx-auto mb-4">{error}</p>
+            <button
+              type="button"
+              onClick={fetchMateriales}
+              className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold rounded-xl transition cursor-pointer inline-flex items-center gap-2"
+            >
+              <i className="fa-solid fa-rotate-right"></i>
+              <span>Reintentar conexión</span>
+            </button>
           </div>
         ) : (
           <>
@@ -926,6 +1035,14 @@ export default function App() {
               familiasColorMap={familiasColorMap}
               currentUser={currentUser}
               reqItemsMap={reqItemsMap}
+              viewMode={isPrinting ? 'grid' : viewMode}
+              hasActiveFilters={hasActiveFilters}
+              onResetFilters={() => {
+                setSearchQuery('');
+                setSelectedCategory('ALL');
+                setStatusFilter('ALL');
+                setCurrentPage(1);
+              }}
               onAddToReq={handleAddToReq}
               onUpdateReqQty={handleUpdateReqQty}
               onOpenImageModal={(item) => setEditingImageItem(item)}
@@ -950,8 +1067,41 @@ export default function App() {
         )}
       </main>
 
+      {/* Dock flotante rápido de Cómputos Métricos cuando hay ítems activos */}
+      {currentUser?.puede_computos && reqItems.length > 0 && !isReqModalOpen && (
+        <div className="fixed bottom-5 right-5 z-40 no-print animate-slide-up">
+          <button
+            type="button"
+            onClick={() => setIsReqModalOpen(true)}
+            className="bg-zinc-950/95 hover:bg-servimeta-900 text-white border border-servimeta-500/40 rounded-2xl shadow-float backdrop-blur-md px-4 py-2.5 flex items-center gap-3 cursor-pointer transition-all hover:-translate-y-0.5"
+          >
+            <div className="w-8 h-8 rounded-xl bg-servimeta-700 flex items-center justify-center relative">
+              <i className="fa-solid fa-clipboard-list text-xs"></i>
+              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-zinc-950" />
+            </div>
+            <div className="text-left leading-tight">
+              <div className="text-xs font-bold flex items-center gap-1.5 tabular-nums">
+                <span>Planilla de Cómputos</span>
+                <span className="bg-amber-400 text-zinc-950 px-1.5 py-0.2 rounded-md text-[10px] font-mono font-extrabold">
+                  {reqItems.length}
+                </span>
+              </div>
+              <div className="text-[10px] text-zinc-400 font-mono tabular-nums">
+                {reqEstimatedUsd > 0
+                  ? `Ref. $${reqEstimatedUsd.toFixed(2)} USD`
+                  : 'Clic para gestionar'}
+              </div>
+            </div>
+            <i className="fa-solid fa-chevron-right text-[10px] text-zinc-400 ml-1"></i>
+          </button>
+        </div>
+      )}
+
+      {/* Notificaciones Toast */}
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+
       {/* Pie de Página Corporativo Servimeta C.A. */}
-      <footer className="bg-zinc-950 text-zinc-400 border-t-2 border-servimeta-800 py-4 px-4 sm:px-6 lg:px-8 mt-8 no-print">
+      <footer className="bg-zinc-950 text-zinc-400 border-t border-zinc-800/90 py-5 px-4 sm:px-6 lg:px-8 mt-10 no-print">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-3">
             {/* Logo de Servimeta oculto temporalmente
@@ -963,11 +1113,14 @@ export default function App() {
               />
             </div>
             */}
-            <span>
-              <strong className="text-white">Servimeta C.A.</strong> • RIF: J-30786992-5
+            <span className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-servimeta-600"></span>
+              <strong className="text-white font-display">Servimeta C.A.</strong>
+              <span className="text-zinc-600">•</span>
+              <span className="font-mono text-[11px] text-zinc-400">RIF: J-30786992-5</span>
             </span>
           </div>
-          <div className="text-zinc-500 text-center sm:text-right">
+          <div className="text-zinc-500 text-center sm:text-right text-[11px]">
             Catálogo Técnico Comercial de Materiales Eléctricos • Gestión de Inventario y Cómputos Métricos
           </div>
         </div>

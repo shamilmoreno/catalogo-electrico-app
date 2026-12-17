@@ -6,89 +6,83 @@ export function CategorySVG({ category }) {
   switch (category) {
     case 'Abrazaderas':
       return (
-        <svg className="w-full h-full p-4" viewBox="0 0 200 160" fill="none">
-          <rect width="200" height="160" fill="#fafafa" />
-          <path d="M 60 110 V 50 C 60 25, 140 25, 140 50 V 110" stroke="#601717" strokeWidth="12" strokeLinecap="round" />
-          <path d="M 60 110 V 50 C 60 25, 140 25, 140 50 V 110" stroke="#18181b" strokeWidth="4" strokeLinecap="round" />
-          <rect x="40" y="110" width="120" height="12" rx="2" fill="#71717a" stroke="#18181b" strokeWidth="2" />
-          <text x="100" y="148" textAnchor="middle" fontSize="9" fill="#52525b" fontFamily="sans-serif" fontWeight="bold">
+        <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
+          <path d="M 60 110 V 50 C 60 25, 140 25, 140 50 V 110" stroke="#601717" strokeWidth="11" strokeLinecap="round" />
+          <path d="M 60 110 V 50 C 60 25, 140 25, 140 50 V 110" stroke="#27272a" strokeWidth="3.5" strokeLinecap="round" />
+          <rect x="42" y="110" width="116" height="11" rx="3" fill="#a1a1aa" stroke="#27272a" strokeWidth="2" />
+          <text x="100" y="146" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
             ABRAZADERA
           </text>
         </svg>
       );
     case 'Aisladores y Accesorios':
       return (
-        <svg className="w-full h-full p-4" viewBox="0 0 200 160" fill="none">
-          <rect width="200" height="160" fill="#fafafa" />
-          <path d="M 100 20 V 140" stroke="#3f3f46" strokeWidth="6" strokeLinecap="round" />
-          <path d="M 50 50 C 50 38, 150 38, 150 50 C 130 62, 70 62, 50 50 Z" fill="#9e2626" stroke="#4a1111" strokeWidth="2" />
-          <path d="M 55 75 C 55 63, 145 63, 145 75 C 125 87, 75 87, 55 75 Z" fill="#601717" stroke="#18181b" strokeWidth="2" />
-          <text x="100" y="152" textAnchor="middle" fontSize="9" fill="#52525b" fontFamily="sans-serif" fontWeight="bold">
+        <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
+          <path d="M 100 20 V 136" stroke="#52525b" strokeWidth="5" strokeLinecap="round" />
+          <path d="M 52 50 C 52 38, 148 38, 148 50 C 128 62, 72 62, 52 50 Z" fill="#9e2626" stroke="#4a1111" strokeWidth="2" />
+          <path d="M 58 76 C 58 64, 142 64, 142 76 C 124 88, 76 88, 58 76 Z" fill="#601717" stroke="#27272a" strokeWidth="2" />
+          <text x="100" y="150" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
             AISLADOR
           </text>
         </svg>
       );
     case 'Fusibles, Seccionadores y Protección':
       return (
-        <svg className="w-full h-full p-4" viewBox="0 0 200 160" fill="none">
-          <rect width="200" height="160" fill="#fafafa" />
-          <path d="M 60 30 H 140" stroke="#71717a" strokeWidth="6" />
-          <path d="M 60 40 V 120" stroke="#9e2626" strokeWidth="8" strokeLinecap="round" />
-          <line x1="60" y1="40" x2="140" y2="120" stroke="#18181b" strokeWidth="10" strokeLinecap="round" />
-          <text x="100" y="150" textAnchor="middle" fontSize="9" fill="#52525b" fontFamily="sans-serif" fontWeight="bold">
+        <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
+          <path d="M 60 32 H 140" stroke="#71717a" strokeWidth="5" strokeLinecap="round" />
+          <path d="M 60 40 V 118" stroke="#9e2626" strokeWidth="7" strokeLinecap="round" />
+          <line x1="60" y1="40" x2="138" y2="118" stroke="#27272a" strokeWidth="9" strokeLinecap="round" />
+          <text x="100" y="148" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
             PROTECCIÓN
           </text>
         </svg>
       );
     case 'Conectores y Terminales':
       return (
-        <svg className="w-full h-full p-4" viewBox="0 0 200 160" fill="none">
-          <rect width="200" height="160" fill="#fafafa" />
-          <circle cx="100" cy="70" r="18" fill="#601717" stroke="#18181b" strokeWidth="2" />
-          <circle cx="66" cy="70" r="16" fill="#9e2626" stroke="#18181b" strokeWidth="2" />
-          <circle cx="134" cy="70" r="16" fill="#9e2626" stroke="#18181b" strokeWidth="2" />
-          <text x="100" y="142" textAnchor="middle" fontSize="9" fill="#52525b" fontFamily="sans-serif" fontWeight="bold">
+        <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
+          <circle cx="100" cy="72" r="18" fill="#601717" stroke="#27272a" strokeWidth="2" />
+          <circle cx="66" cy="72" r="16" fill="#9e2626" stroke="#27272a" strokeWidth="2" />
+          <circle cx="134" cy="72" r="16" fill="#9e2626" stroke="#27272a" strokeWidth="2" />
+          <text x="100" y="142" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
             CONECTOR
           </text>
         </svg>
       );
     case 'Postes, Crucetas, Estructuras y Soportes':
       return (
-        <svg className="w-full h-full p-4" viewBox="0 0 200 160" fill="none">
-          <rect width="200" height="160" fill="#fafafa" />
-          <polygon points="92,145 108,145 103,20 97,20" fill="#71717a" stroke="#18181b" strokeWidth="2" />
-          <rect x="40" y="40" width="120" height="10" rx="2" fill="#601717" stroke="#18181b" strokeWidth="2" />
-          <text x="100" y="152" textAnchor="middle" fontSize="9" fill="#52525b" fontFamily="sans-serif" fontWeight="bold">
-            POSTE / SOPORTE
+        <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
+          <polygon points="92,140 108,140 103,20 97,20" fill="#a1a1aa" stroke="#27272a" strokeWidth="2" />
+          <rect x="42" y="42" width="116" height="10" rx="3" fill="#601717" stroke="#27272a" strokeWidth="2" />
+          <text x="100" y="152" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
+            ESTRUCTURA
           </text>
         </svg>
       );
     case 'Tornillería y Fijación':
       return (
-        <svg className="w-full h-full p-4" viewBox="0 0 200 160" fill="none">
-          <rect width="200" height="160" fill="#fafafa" />
-          <rect x="70" y="40" width="60" height="80" rx="8" fill="#52525b" stroke="#18181b" strokeWidth="2" />
-          <text x="100" y="146" textAnchor="middle" fontSize="9" fill="#52525b" fontFamily="sans-serif" fontWeight="bold">
-            TORNILLERÍA
+        <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
+          <rect x="72" y="40" width="56" height="76" rx="8" fill="#71717a" stroke="#27272a" strokeWidth="2" />
+          <line x1="72" y1="62" x2="128" y2="62" stroke="#27272a" strokeWidth="2" />
+          <text x="100" y="146" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
+            FIJACIÓN
           </text>
         </svg>
       );
     case 'Tubos, Conduits y Ductos':
       return (
-        <svg className="w-full h-full p-4" viewBox="0 0 200 160" fill="none">
-          <rect width="200" height="160" fill="#fafafa" />
-          <rect x="40" y="60" width="120" height="40" rx="6" fill="#7a1d1d" stroke="#18181b" strokeWidth="2" />
-          <text x="100" y="146" textAnchor="middle" fontSize="9" fill="#52525b" fontFamily="sans-serif" fontWeight="bold">
-            TUBO CONDUIT
+        <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
+          <rect x="42" y="58" width="116" height="38" rx="6" fill="#7a1d1d" stroke="#27272a" strokeWidth="2" />
+          <text x="100" y="146" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
+            CONDUIT
           </text>
         </svg>
       );
     default:
       return (
-        <svg className="w-full h-full p-4" viewBox="0 0 200 160" fill="none">
-          <rect width="200" height="160" fill="#fafafa" />
-          <rect x="50" y="45" width="100" height="70" rx="10" fill="#601717" stroke="#18181b" strokeWidth="3" />
-          <text x="100" y="146" textAnchor="middle" fontSize="9" fill="#52525b" fontFamily="sans-serif" fontWeight="bold">
+        <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
+          <rect x="52" y="44" width="96" height="68" rx="12" fill="#601717" stroke="#27272a" strokeWidth="2.5" />
+          <path d="M 103 58 L 91 79 H 101 L 97 98 L 111 75 H 101 L 103 58 Z" fill="#fde047" />
+          <text x="100" y="146" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
             MATERIAL ELÉCTRICO
           </text>
         </svg>
@@ -99,27 +93,27 @@ export function CategorySVG({ category }) {
 function getCategoryBadgeClass(category) {
   switch (category) {
     case 'Abrazaderas':
-      return 'bg-servimeta-100 text-servimeta-800 border-servimeta-200';
+      return 'bg-servimeta-50 text-servimeta-800 border-servimeta-200/80';
     case 'Aisladores y Accesorios':
-      return 'bg-amber-100 text-amber-800 border-amber-200';
+      return 'bg-amber-50 text-amber-800 border-amber-200/80';
     case 'Conectores y Terminales':
-      return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+      return 'bg-emerald-50 text-emerald-800 border-emerald-200/80';
     case 'Fusibles, Seccionadores y Protección':
-      return 'bg-rose-100 text-rose-800 border-rose-200';
+      return 'bg-rose-50 text-rose-800 border-rose-200/80';
     case 'Anclas, Guayas, Flejes y Herrajes de Línea':
-      return 'bg-zinc-200 text-zinc-800 border-zinc-300';
+      return 'bg-zinc-100 text-zinc-800 border-zinc-200/90';
     case 'Postes, Crucetas, Estructuras y Soportes':
-      return 'bg-slate-200 text-slate-800 border-slate-300';
+      return 'bg-slate-100 text-slate-800 border-slate-200/90';
     case 'Tapas, Tanquillas y Cajas':
-      return 'bg-orange-100 text-orange-800 border-orange-200';
+      return 'bg-orange-50 text-orange-800 border-orange-200/80';
     case 'Tornillería y Fijación':
-      return 'bg-stone-200 text-stone-800 border-stone-300';
+      return 'bg-stone-100 text-stone-800 border-stone-200/90';
     case 'Tubos, Conduits y Ductos':
-      return 'bg-teal-100 text-teal-800 border-teal-200';
+      return 'bg-teal-50 text-teal-800 border-teal-200/80';
     case 'Cables, Conductores y Cintas':
-      return 'bg-stone-100 text-stone-800 border-stone-200';
+      return 'bg-stone-50 text-stone-700 border-stone-200/80';
     default:
-      return 'bg-servimeta-50 text-servimeta-800 border-servimeta-200';
+      return 'bg-servimeta-50 text-servimeta-800 border-servimeta-200/80';
   }
 }
 
@@ -149,52 +143,70 @@ export default function ProductCard({
     'material electrico ' + item.title
   )}&tbm=isch`;
 
+  const hasPrice =
+    item.precio_referencia != null && Number(item.precio_referencia) > 0;
+
   return (
-    <div
-      className={`bg-white border rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col card-print ${
+    <article
+      className={`bg-white rounded-2xl overflow-hidden transition-all duration-200 flex flex-col card-print group/card ${
         reqItem
-          ? 'border-servimeta-600 ring-1 ring-servimeta-500/40'
-          : 'border-zinc-200 hover:border-servimeta-300'
+          ? 'border border-servimeta-500 ring-2 ring-servimeta-500/15 shadow-card-hover'
+          : 'border border-zinc-200/85 shadow-card hover:shadow-card-hover hover:border-zinc-300 hover:-translate-y-0.5'
       }`}
     >
-      <div className="h-40 bg-zinc-50 border-b border-zinc-100 relative group overflow-hidden flex items-center justify-center">
-        {/* Badge de ID en la esquina superior izquierda */}
-        <div className="absolute top-2 left-2 z-10 flex items-center gap-1">
-          <span className="bg-zinc-950/85 text-white text-[10px] font-mono px-2 py-0.5 rounded">
+      {/* Área Visual / Media */}
+      <div className="h-44 bg-gradient-to-b from-zinc-50 to-zinc-100/70 bg-tech-dots-light border-b border-zinc-100 relative overflow-hidden flex items-center justify-center">
+        {/* Badges Superiores */}
+        <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5">
+          <span className="bg-zinc-950/85 backdrop-blur-sm text-white text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md shadow-xs tabular-nums">
             #{item.id}
           </span>
           {item.datasheet_url && (
             <span
-              className="bg-servimeta-700 text-white text-[10px] font-bold px-1.5 py-0.5 rounded shadow"
+              className="bg-rose-600/95 backdrop-blur-sm text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md shadow-xs flex items-center gap-1"
               title="Contiene Hoja de Datos PDF del fabricante adjunta"
             >
-              <i className="fa-solid fa-file-pdf mr-0.5"></i>PDF
+              <i className="fa-solid fa-file-pdf text-[9px]"></i>
+              <span>PDF</span>
             </span>
           )}
         </div>
 
         {/* Indicador si está en la planilla de cómputos */}
         {reqItem && canComputos && (
-          <span className="absolute top-2 right-2 z-10 bg-servimeta-800 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow">
-            En Cómputo: {reqItem.cantidad} {reqItem.unidad}
+          <span className="absolute top-2.5 right-2.5 z-10 bg-servimeta-800 text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow-sm flex items-center gap-1 tabular-nums">
+            <i className="fa-solid fa-check text-[9px] text-amber-300"></i>
+            <span>
+              {reqItem.cantidad} {reqItem.unidad}
+            </span>
           </span>
         )}
 
-        {activeImage ? (
-          <img
-            src={activeImage}
-            alt={item.title}
-            loading="lazy"
-            className="w-full h-full object-contain p-2"
-          />
-        ) : (
-          <CategorySVG category={item.category} />
-        )}
+        {/* Imagen o Esquema Vectorial */}
+        <div
+          onClick={() => onOpenDatasheet(item)}
+          className="w-full h-full flex items-center justify-center cursor-pointer"
+        >
+          {activeImage ? (
+            <img
+              src={activeImage}
+              alt={item.title}
+              loading="lazy"
+              className="w-full h-full object-contain p-3 transition-transform duration-300 group-hover/card:scale-105"
+            />
+          ) : (
+            <div className="w-full h-full transition-transform duration-300 group-hover/card:scale-[1.03]">
+              <CategorySVG category={item.category} />
+            </div>
+          )}
+        </div>
 
-        <div className="absolute inset-0 bg-zinc-950/70 opacity-0 group-hover:opacity-100 transition-opacity flex flex-wrap items-center justify-center gap-1.5 p-2.5 no-print">
+        {/* Barra flotante sutil al hacer hover */}
+        <div className="absolute inset-x-2.5 bottom-2.5 z-10 flex items-center justify-center gap-1.5 opacity-0 translate-y-1.5 group-hover/card:opacity-100 group-hover/card:translate-y-0 transition-all duration-200 pointer-events-none group-hover/card:pointer-events-auto no-print">
           <button
+            type="button"
             onClick={() => onOpenDatasheet(item)}
-            className="bg-zinc-950 hover:bg-zinc-900 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg shadow flex items-center gap-1 transition cursor-pointer border border-zinc-700"
+            className="bg-zinc-950/90 hover:bg-zinc-900 backdrop-blur-md text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-xl shadow-lg flex items-center gap-1.5 transition cursor-pointer border border-white/10"
             title="Ver Ficha Técnica Detallada"
           >
             <i className="fa-solid fa-file-invoice text-servimeta-400"></i>
@@ -204,16 +216,17 @@ export default function ProductCard({
             href={googleSearchUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="bg-white hover:bg-zinc-100 text-zinc-900 text-xs font-semibold px-2.5 py-1.5 rounded-lg shadow flex items-center gap-1 transition"
+            className="bg-white/95 hover:bg-white backdrop-blur-md text-zinc-800 text-[11px] font-semibold px-2.5 py-1.5 rounded-xl shadow-lg flex items-center gap-1.5 transition border border-zinc-200/80"
             title="Buscar referencia en Google Imágenes"
           >
             <i className="fa-solid fa-magnifying-glass text-servimeta-700"></i>
-            <span>Buscar</span>
+            <span>Web</span>
           </a>
           {canEdit && (
             <button
+              type="button"
               onClick={() => onOpenImageModal(item)}
-              className="bg-servimeta-800 hover:bg-servimeta-700 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg shadow flex items-center gap-1 transition cursor-pointer"
+              className="bg-servimeta-800/95 hover:bg-servimeta-700 backdrop-blur-md text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-xl shadow-lg flex items-center gap-1.5 transition cursor-pointer border border-servimeta-500/30"
               title="Subir foto desde tu PC o URL"
             >
               <i className="fa-solid fa-camera"></i>
@@ -223,10 +236,12 @@ export default function ProductCard({
         </div>
       </div>
 
-      <div className="p-4 flex flex-col flex-grow space-y-2">
+      {/* Contenido de la Tarjeta */}
+      <div className="p-4 flex flex-col flex-grow gap-2.5">
+        {/* Fila superior: Categoría + Stock */}
         <div className="flex items-center justify-between gap-2">
           <span
-            className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded border truncate ${badgeClasses}`}
+            className={`text-[10px] uppercase tracking-wide font-bold px-2 py-0.5 rounded-md border truncate ${badgeClasses}`}
             title={item.category}
           >
             {item.category}
@@ -237,107 +252,109 @@ export default function ProductCard({
             onClick={() => canEdit && onToggleStock(item)}
             title={
               canEdit
-                ? 'Clic para cambiar estado de disponibilidad en PostgreSQL'
+                ? 'Clic para cambiar disponibilidad en PostgreSQL'
                 : 'Disponibilidad en almacén'
             }
-            className={`text-[10px] font-semibold px-2 py-0.5 rounded border transition flex items-center shrink-0 ${
-              canEdit ? 'cursor-pointer' : 'cursor-default'
+            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border transition flex items-center gap-1.5 shrink-0 ${
+              canEdit ? 'cursor-pointer hover:opacity-80' : 'cursor-default'
             } ${
               item.en_stock !== false
-                ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
-                : 'text-rose-700 bg-rose-50 border-rose-200'
+                ? 'text-emerald-700 bg-emerald-50/90 border-emerald-200/80'
+                : 'text-rose-700 bg-rose-50/90 border-rose-200/80'
             }`}
           >
-            <i
-              className={`fa-solid ${
-                item.en_stock !== false ? 'fa-check' : 'fa-xmark'
-              } text-[9px] mr-1`}
-            ></i>
-            {item.en_stock !== false ? 'Stock' : 'Agotado'}
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                item.en_stock !== false ? 'bg-emerald-500' : 'bg-rose-500'
+              }`}
+            />
+            <span>{item.en_stock !== false ? 'Stock' : 'Agotado'}</span>
           </button>
         </div>
 
+        {/* Título */}
         <h3
           onClick={() => onOpenDatasheet(item)}
-          className="text-xs font-bold text-zinc-900 hover:text-servimeta-700 cursor-pointer leading-snug line-clamp-2 transition"
-          title="Clic para abrir la Ficha Técnica Detallada"
+          className="font-display text-[13px] font-bold text-zinc-900 hover:text-servimeta-700 cursor-pointer leading-snug line-clamp-2 transition-colors"
+          title={item.title}
         >
           {item.title}
         </h3>
 
-        {/* Descripción detallada */}
-        <div className="bg-zinc-50 p-2 rounded border border-zinc-100 text-[11px] text-zinc-600">
-          <p className="font-semibold text-zinc-700 mb-0.5">
-            <i className="fa-solid fa-circle-info text-servimeta-700 mr-1"></i>
-            Descripción:
-          </p>
-          <p className="line-clamp-2" title={item.description}>
-            {item.description}
-          </p>
+        {/* Descripción limpia sin caja pesada */}
+        <p
+          className="text-xs text-zinc-500 leading-relaxed line-clamp-2"
+          title={item.description}
+        >
+          {item.description}
+        </p>
+
+        {/* Especificaciones técnicas compactas */}
+        <div
+          className="bg-zinc-50/90 border border-zinc-200/60 rounded-xl px-2.5 py-2 text-[11px] text-zinc-700 leading-snug"
+          title={item.specs}
+        >
+          <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-servimeta-800 mb-0.5">
+            <i className="fa-solid fa-sliders text-[9px]"></i>
+            <span>Especificaciones</span>
+          </div>
+          <p className="line-clamp-2 text-zinc-600">{item.specs}</p>
         </div>
 
-        {/* Significado de Nomenclaturas */}
-        <div className="bg-servimeta-50/60 p-2 rounded border border-servimeta-100 text-[11px] text-servimeta-950">
-          <p className="font-semibold text-servimeta-800 mb-0.5">
-            <i className="fa-solid fa-tag text-servimeta-700 mr-1"></i>
-            Nomenclaturas / Especificaciones:
-          </p>
-          <p className="line-clamp-2" title={item.specs}>
-            {item.specs}
-          </p>
-        </div>
-
-        {/* Proveedor de Referencia */}
-        <div className="bg-amber-50/60 p-2 rounded border border-amber-200/70 text-[11px] text-zinc-700 flex-grow">
-          <div className="flex items-center justify-between gap-1 mb-0.5">
-            <span className="font-semibold text-amber-900 flex items-center gap-1">
-              <i className="fa-solid fa-store text-amber-600"></i>
-              <span>Proveedor Ref.:</span>
+        {/* Proveedor + Precio Referencia alineado al fondo del cuerpo */}
+        <div className="mt-auto pt-1 flex items-center justify-between gap-2 text-[11px]">
+          <div className="min-w-0 flex items-center gap-1.5 text-zinc-500">
+            <i className="fa-solid fa-store text-amber-600/90 text-[10px] shrink-0"></i>
+            <span
+              className="truncate font-medium text-zinc-700"
+              title={
+                item.proveedor_nombre ||
+                'Distribuidor Autorizado de Materiales Eléctricos'
+              }
+            >
+              {item.proveedor_nombre || 'Distribuidor Autorizado'}
             </span>
-            {item.precio_referencia != null && Number(item.precio_referencia) > 0 && (
-              <span className="bg-emerald-100 text-emerald-800 font-mono font-bold px-1.5 py-0.2 rounded text-[10px]">
-                ${Number(item.precio_referencia).toFixed(2)}
-              </span>
+            {item.proveedor_url && (
+              <a
+                href={item.proveedor_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-servimeta-700 hover:text-servimeta-900 shrink-0 no-print"
+                title="Ir a tienda / cotizar"
+              >
+                <i className="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+              </a>
             )}
           </div>
-          <p
-            className="line-clamp-1 font-medium text-zinc-800"
-            title={item.proveedor_nombre || 'Distribuidor Autorizado de Materiales Eléctricos'}
-          >
-            {item.proveedor_nombre || 'Distribuidor Autorizado de Materiales Eléctricos'}
-          </p>
-          {item.proveedor_url && (
-            <a
-              href={item.proveedor_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[10px] text-servimeta-700 hover:underline font-semibold inline-flex items-center gap-1 mt-0.5 no-print"
-            >
-              <i className="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
-              <span>Ir a tienda / cotizar</span>
-            </a>
+
+          {hasPrice && (
+            <span className="bg-emerald-50 text-emerald-800 border border-emerald-200/80 font-mono font-bold px-2 py-0.5 rounded-md text-[11px] tabular-nums shrink-0">
+              ${Number(item.precio_referencia).toFixed(2)}
+            </span>
           )}
         </div>
 
-        {/* Barra inferior de Acciones según Permisos del Rol */}
-        <div className="pt-2 border-t border-zinc-100 flex items-center justify-between gap-1.5 text-[11px] no-print">
+        {/* Barra inferior de Acciones */}
+        <div className="pt-2.5 border-t border-zinc-100 flex items-center justify-between gap-2 text-xs no-print">
           {canComputos ? (
             reqItem ? (
-              <div className="flex items-center gap-1 bg-servimeta-50 border border-servimeta-200 rounded-lg px-1.5 py-0.5">
+              <div className="flex items-center gap-1 bg-servimeta-50 border border-servimeta-200 rounded-xl p-0.5">
                 <button
                   type="button"
                   onClick={() => onUpdateReqQty(item.id, reqItem.cantidad - 1)}
-                  className="w-5 h-5 rounded bg-white hover:bg-servimeta-100 text-servimeta-800 font-bold flex items-center justify-center cursor-pointer"
+                  className="w-6 h-6 rounded-lg bg-white hover:bg-servimeta-100 text-servimeta-800 font-bold flex items-center justify-center shadow-2xs cursor-pointer transition"
+                  aria-label="Disminuir cantidad"
                 >
-                  -
+                  −
                 </button>
-                <span className="px-1 font-bold text-servimeta-950 text-xs">
+                <span className="px-1.5 font-mono font-bold text-servimeta-950 text-[11px] tabular-nums">
                   {reqItem.cantidad} {reqItem.unidad}
                 </span>
                 <button
                   type="button"
                   onClick={() => onUpdateReqQty(item.id, reqItem.cantidad + 1)}
-                  className="w-5 h-5 rounded bg-white hover:bg-servimeta-100 text-servimeta-800 font-bold flex items-center justify-center cursor-pointer"
+                  className="w-6 h-6 rounded-lg bg-white hover:bg-servimeta-100 text-servimeta-800 font-bold flex items-center justify-center shadow-2xs cursor-pointer transition"
+                  aria-label="Aumentar cantidad"
                 >
                   +
                 </button>
@@ -346,23 +363,23 @@ export default function ProductCard({
               <button
                 type="button"
                 onClick={() => onAddToReq(item)}
-                className="bg-servimeta-50 hover:bg-servimeta-800 text-servimeta-800 hover:text-white border border-servimeta-200 font-semibold px-2 py-1 rounded-lg flex items-center gap-1 transition cursor-pointer"
+                className="bg-servimeta-50 hover:bg-servimeta-800 text-servimeta-800 hover:text-white border border-servimeta-200/90 hover:border-servimeta-800 font-semibold px-2.5 py-1.5 rounded-xl text-[11px] flex items-center gap-1.5 transition cursor-pointer"
               >
                 <i className="fa-solid fa-plus text-[10px]"></i>
                 <span>Cómputo</span>
               </button>
             )
           ) : (
-            <span className="text-[10px] text-zinc-400 font-medium">
-              Vista de consulta
+            <span className="text-[11px] text-zinc-400 font-medium">
+              Solo consulta
             </span>
           )}
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => onOpenDatasheet(item)}
-              className="text-zinc-800 hover:text-servimeta-800 bg-zinc-100 hover:bg-servimeta-50 border border-zinc-200 hover:border-servimeta-200 px-2 py-0.5 rounded font-semibold flex items-center gap-1 transition cursor-pointer"
+              className="text-zinc-700 hover:text-servimeta-800 bg-zinc-100/80 hover:bg-servimeta-50 border border-zinc-200/80 hover:border-servimeta-200 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer"
               title="Ver Ficha Técnica Detallada"
             >
               <i className="fa-solid fa-file-lines text-servimeta-700"></i>
@@ -372,25 +389,25 @@ export default function ProductCard({
               <button
                 type="button"
                 onClick={() => onEditMaterial(item)}
-                className="text-zinc-500 hover:text-amber-600 font-medium flex items-center transition cursor-pointer"
+                className="w-7 h-7 rounded-xl text-zinc-400 hover:text-amber-600 hover:bg-amber-50 flex items-center justify-center transition cursor-pointer"
                 title="Editar material"
               >
-                <i className="fa-solid fa-pen-to-square"></i>
+                <i className="fa-solid fa-pen-to-square text-xs"></i>
               </button>
             )}
             {canDelete && (
               <button
                 type="button"
                 onClick={() => onDeleteMaterial(item)}
-                className="text-zinc-400 hover:text-rose-600 font-medium flex items-center transition cursor-pointer"
+                className="w-7 h-7 rounded-xl text-zinc-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition cursor-pointer"
                 title="Eliminar material"
               >
-                <i className="fa-solid fa-trash-can"></i>
+                <i className="fa-solid fa-trash-can text-xs"></i>
               </button>
             )}
           </div>
         </div>
       </div>
-    </div>
+    </article>
   );
 }
