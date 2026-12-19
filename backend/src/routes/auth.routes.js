@@ -3,11 +3,32 @@ const crypto = require('crypto');
 const { pool } = require('../config/db');
 const { hashPassword, verifyPassword } = require('../database/initDb');
 const { createAuthToken, requireAuth } = require('../middleware/auth');
+const { createRateLimiter } = require('../middleware/rateLimit');
+const { logAudit } = require('../utils/audit');
+const { sendPasswordResetEmail } = require('../utils/mailer');
 
 const router = express.Router();
 
+const loginLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 12,
+  message: 'Demasiados intentos de inicio de sesión. Espera 15 minutos antes de reintentar.',
+});
+
+const forgotLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  message: 'Demasiadas solicitudes de recuperación. Espera 15 minutos.',
+});
+
+const resetLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: 'Demasiados intentos de verificación de código. Espera 15 minutos.',
+});
+
 // POST /api/auth/login - Iniciar sesión (con usuario o correo) y obtener perfil + permisos
-router.post('/login', async (req, res) => {
+router.post('/login', loginLimiter, async (req, res) => {
   const { username, password } = req.body;
   if (!username || !password) {
     return res.status(400).json({ error: 'Ingresa tu usuario/correo y contraseña.' });
@@ -51,6 +72,13 @@ router.post('/login', async (req, res) => {
 
     const { password_hash, ...user } = row;
     const token = createAuthToken(user.id, user.username);
+    logAudit(req, {
+      accion: 'LOGIN',
+      entidad: 'AUTH',
+      entidad_id: user.id,
+      detalle: `Inicio de sesión (${user.rol})`,
+      usuario: user,
+    });
     res.json({
       message: `Bienvenido, ${user.nombre_completo}`,
       token,
@@ -62,8 +90,8 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// POST /api/auth/forgot-password - Solicitar código de recuperación de contraseña
-router.post('/forgot-password', async (req, res) => {
+// POST /api/auth/forgot-password - Solicitar código de recuperación de contraseña (sin enumerar usuarios)
+router.post('/forgot-password', forgotLimiter, async (req, res) => {
   const { identifier } = req.body;
   if (!identifier || !identifier.trim()) {
     return res.status(400).json({
@@ -80,30 +108,54 @@ router.post('/forgot-password', async (req, res) => {
       [cleanId]
     );
 
-    if (result.rowCount === 0) {
-      return res.status(404).json({
-        error: 'No se encontró ninguna cuenta asociada a ese correo o usuario.',
+    if (result.rowCount > 0) {
+      const user = result.rows[0];
+      const code = String(crypto.randomInt(100000, 1000000));
+
+      await pool.query(
+        `UPDATE usuarios
+         SET reset_code = $1, reset_expires = CURRENT_TIMESTAMP + INTERVAL '15 minutes'
+         WHERE id = $2`,
+        [code, user.id]
+      );
+
+      if (user.email) {
+        try {
+          const mailRes = await sendPasswordResetEmail({
+            to: user.email,
+            username: user.username,
+            nombreCompleto: user.nombre_completo,
+            code,
+          });
+          if (!mailRes.sent) {
+            console.log(
+              `[RECUPERACIÓN DE CLAVE] (${mailRes.reason || 'console'}) Usuario: ${user.username} (${user.email}) -> Código: ${code}`
+            );
+          }
+        } catch (mailErr) {
+          console.error('[MAILER ERROR]', mailErr.message);
+          console.log(
+            `[RECUPERACIÓN DE CLAVE FALLBACK] Usuario: ${user.username} (${user.email}) -> Código: ${code}`
+          );
+        }
+      } else {
+        console.log(
+          `[RECUPERACIÓN DE CLAVE] Usuario sin correo: ${user.username} -> Código: ${code}`
+        );
+      }
+
+      logAudit(req, {
+        accion: 'FORGOT_PASSWORD',
+        entidad: 'AUTH',
+        entidad_id: user.id,
+        detalle: `Solicitud de código de recuperación para ${user.username}`,
+        usuario: user,
       });
     }
 
-    const user = result.rows[0];
-    const code = String(crypto.randomInt(100000, 1000000));
-
-    await pool.query(
-      `UPDATE usuarios
-       SET reset_code = $1, reset_expires = CURRENT_TIMESTAMP + INTERVAL '15 minutes'
-       WHERE id = $2`,
-      [code, user.id]
-    );
-
-    console.log(
-      `[RECUPERACIÓN DE CLAVE] Usuario: ${user.username} (${user.email || 'sin correo'}) -> Código: ${code}`
-    );
-
     res.json({
-      message: `Código de recuperación generado para ${user.email || user.username}. Revisa la consola del servidor o solicita el código al Administrador.`,
-      username: user.username,
-      email: user.email || '',
+      message:
+        'Si la cuenta existe, se generó y envió un código de recuperación temporal (válido por 15 min). Si no llega en unos minutos, solicítalo al Administrador.',
     });
   } catch (error) {
     console.error('Error en forgot-password:', error.message);
@@ -112,7 +164,7 @@ router.post('/forgot-password', async (req, res) => {
 });
 
 // POST /api/auth/reset-password - Verificar código y actualizar la nueva contraseña en PostgreSQL
-router.post('/reset-password', async (req, res) => {
+router.post('/reset-password', resetLimiter, async (req, res) => {
   const { identifier, reset_code, new_password } = req.body;
   if (!identifier || !reset_code || !new_password) {
     return res.status(400).json({
@@ -142,7 +194,13 @@ router.post('/reset-password', async (req, res) => {
     }
 
     const user = result.rows[0];
-    if (!user.reset_code || user.reset_code !== cleanCode) {
+    const storedBuf = Buffer.from(String(user.reset_code || ''), 'utf8');
+    const cleanBuf = Buffer.from(cleanCode, 'utf8');
+    const codeMatches =
+      storedBuf.length > 0 &&
+      storedBuf.length === cleanBuf.length &&
+      crypto.timingSafeEqual(storedBuf, cleanBuf);
+    if (!codeMatches) {
       return res.status(400).json({
         error: 'El código de verificación es incorrecto.',
       });
@@ -161,6 +219,14 @@ router.post('/reset-password', async (req, res) => {
        WHERE id = $2`,
       [newHash, user.id]
     );
+
+    logAudit(req, {
+      accion: 'RESET_PASSWORD',
+      entidad: 'AUTH',
+      entidad_id: user.id,
+      detalle: `Contraseña restablecida para ${user.username}`,
+      usuario: user,
+    });
 
     res.json({
       message: `La contraseña del usuario "${user.username}" ha sido actualizada exitosamente. Ya puedes iniciar sesión.`,

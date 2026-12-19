@@ -70,21 +70,40 @@ CREATE TABLE IF NOT EXISTS requisiciones (
     ubicacion VARCHAR(200) DEFAULT '',
     nivel_tension VARCHAR(50) DEFAULT '13.8 kV / BT',
     observaciones TEXT DEFAULT '',
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    estado VARCHAR(30) NOT NULL DEFAULT 'BORRADOR',
+    usuario_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE requisiciones ADD COLUMN IF NOT EXISTS estado VARCHAR(30) NOT NULL DEFAULT 'BORRADOR';
+ALTER TABLE requisiciones ADD COLUMN IF NOT EXISTS usuario_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL;
+ALTER TABLE requisiciones ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
 
 CREATE TABLE IF NOT EXISTS requisicion_items (
     id SERIAL PRIMARY KEY,
     requisicion_id INTEGER NOT NULL REFERENCES requisiciones(id) ON DELETE CASCADE,
     material_id INTEGER REFERENCES materiales(id) ON DELETE SET NULL,
+    codigo_interno VARCHAR(80) DEFAULT NULL,
+    codigo_sap VARCHAR(120) DEFAULT NULL,
     titulo VARCHAR(500) NOT NULL,
+    titulo_en VARCHAR(500) DEFAULT NULL,
+    titulo_cn VARCHAR(500) DEFAULT NULL,
     categoria VARCHAR(150) NOT NULL,
     unidad VARCHAR(30) NOT NULL DEFAULT 'PZA',
+    unidad_medida_cn VARCHAR(40) DEFAULT NULL,
     cantidad NUMERIC(12, 2) NOT NULL DEFAULT 1,
+    precio_unitario NUMERIC(12, 2) DEFAULT NULL,
     nota_tecnica VARCHAR(255) DEFAULT ''
 );
 
 ALTER TABLE requisicion_items ALTER COLUMN titulo TYPE VARCHAR(500);
+ALTER TABLE requisicion_items ADD COLUMN IF NOT EXISTS codigo_interno VARCHAR(80) DEFAULT NULL;
+ALTER TABLE requisicion_items ADD COLUMN IF NOT EXISTS codigo_sap VARCHAR(120) DEFAULT NULL;
+ALTER TABLE requisicion_items ADD COLUMN IF NOT EXISTS titulo_en VARCHAR(500) DEFAULT NULL;
+ALTER TABLE requisicion_items ADD COLUMN IF NOT EXISTS titulo_cn VARCHAR(500) DEFAULT NULL;
+ALTER TABLE requisicion_items ADD COLUMN IF NOT EXISTS unidad_medida_cn VARCHAR(40) DEFAULT NULL;
+ALTER TABLE requisicion_items ADD COLUMN IF NOT EXISTS precio_unitario NUMERIC(12, 2) DEFAULT NULL;
 CREATE INDEX IF NOT EXISTS idx_req_items_requisicion_id ON requisicion_items(requisicion_id);
 
 -- Tabla de Familias de Materiales con soporte CRUD
@@ -132,3 +151,19 @@ CREATE TABLE IF NOT EXISTS archivos_subidos (
     tamano_bytes INTEGER NOT NULL DEFAULT 0,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Registro de auditoría de acciones relevantes (creación, edición, eliminación, login, cargas masivas)
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id SERIAL PRIMARY KEY,
+    usuario_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+    username VARCHAR(80) DEFAULT '',
+    accion VARCHAR(60) NOT NULL,
+    entidad VARCHAR(60) NOT NULL,
+    entidad_id VARCHAR(80) DEFAULT NULL,
+    detalle TEXT DEFAULT '',
+    ip_address VARCHAR(80) DEFAULT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON audit_logs(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_entidad ON audit_logs(entidad);

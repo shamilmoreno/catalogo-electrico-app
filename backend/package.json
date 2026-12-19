@@ -6,7 +6,9 @@
   "scripts": {
     "start": "node src/app.js",
     "dev": "node --watch src/app.js",
-    "db:init": "node src/database/initDb.js"
+    "db:init": "node src/database/initDb.js",
+    "storage:migrate": "node src/scripts/migrateUploadsToStorage.js",
+    "xlsx:extract-images": "node src/scripts/extractXlsxImages.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

@@ -1,17 +1,69 @@
 const express = require('express');
 const { pool } = require('../config/db');
-const { requirePerm } = require('../middleware/auth');
+const { requireAuth, requirePerm } = require('../middleware/auth');
+const { logAudit } = require('../utils/audit');
 
 const router = express.Router();
 
-// GET /api/requisiciones - Listar requisiciones guardadas con sus ítems y precio referencial
-router.get('/', async (req, res) => {
+const VALID_ESTADOS = ['BORRADOR', 'ENVIADA', 'APROBADA', 'COMPRADA'];
+
+function normalizeEstado(raw) {
+  const up = String(raw || 'BORRADOR').trim().toUpperCase();
+  return VALID_ESTADOS.includes(up) ? up : 'BORRADOR';
+}
+
+function parsePrice(val) {
+  if (val === null || val === undefined || val === '') return null;
+  const num = Number(val);
+  return Number.isFinite(num) && num >= 0 ? num : null;
+}
+
+function mapItemRow(row, fallbackItem = {}) {
+  const price =
+    row.precio_unitario != null
+      ? Number(row.precio_unitario)
+      : row.material_precio_referencia != null
+      ? Number(row.material_precio_referencia)
+      : fallbackItem.precio_referencia != null
+      ? Number(fallbackItem.precio_referencia)
+      : null;
+
+  return {
+    id: row.id,
+    material_id: row.material_id,
+    codigo_interno: row.codigo_interno || row.material_codigo_interno || fallbackItem.codigo_interno || null,
+    codigo_sap: row.codigo_sap || row.material_codigo_sap || fallbackItem.codigo_sap || null,
+    title: row.titulo,
+    titulo_en: row.titulo_en || row.material_titulo_en || fallbackItem.titulo_en || null,
+    titulo_cn: row.titulo_cn || row.material_titulo_cn || fallbackItem.titulo_cn || null,
+    category: row.categoria,
+    unidad: row.unidad,
+    unidad_medida_cn: row.unidad_medida_cn || row.material_unidad_medida_cn || fallbackItem.unidad_medida_cn || null,
+    cantidad: Number(row.cantidad),
+    precio_referencia: price,
+    imagen_url: row.imagen_url || fallbackItem.imagen_url || null,
+    nota_tecnica: row.nota_tecnica || '',
+  };
+}
+
+// GET /api/requisiciones - Listar requisiciones guardadas con snapshot histórico, autor, estado e imagen
+router.get('/', requireAuth, async (req, res) => {
   try {
     const reqResult = await pool.query(
-      'SELECT * FROM requisiciones ORDER BY created_at DESC'
+      `SELECT r.*, u.nombre_completo AS autor_nombre
+       FROM requisiciones r
+       LEFT JOIN usuarios u ON u.id = r.usuario_id
+       ORDER BY r.created_at DESC`
     );
     const itemsResult = await pool.query(
-      `SELECT ri.*, m.precio_referencia, m.imagen_url
+      `SELECT ri.*,
+              m.precio_referencia AS material_precio_referencia,
+              m.imagen_url,
+              m.codigo_interno AS material_codigo_interno,
+              m.codigo_sap AS material_codigo_sap,
+              m.titulo_en AS material_titulo_en,
+              m.titulo_cn AS material_titulo_cn,
+              m.unidad_medida_cn AS material_unidad_medida_cn
        FROM requisicion_items ri
        LEFT JOIN materiales m ON m.id = ri.material_id
        ORDER BY ri.id ASC`
@@ -22,21 +74,12 @@ router.get('/', async (req, res) => {
       if (!itemsByReq[item.requisicion_id]) {
         itemsByReq[item.requisicion_id] = [];
       }
-      itemsByReq[item.requisicion_id].push({
-        id: item.id,
-        material_id: item.material_id,
-        title: item.titulo,
-        category: item.categoria,
-        unidad: item.unidad,
-        cantidad: Number(item.cantidad),
-        precio_referencia: item.precio_referencia != null ? Number(item.precio_referencia) : null,
-        imagen_url: item.imagen_url || null,
-        nota_tecnica: item.nota_tecnica || '',
-      });
+      itemsByReq[item.requisicion_id].push(mapItemRow(item));
     }
 
     const data = reqResult.rows.map((r) => ({
       ...r,
+      estado: normalizeEstado(r.estado),
       items: itemsByReq[r.id] || [],
     }));
 
@@ -50,7 +93,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-// POST /api/requisiciones - Guardar nueva requisición en PostgreSQL
+// POST /api/requisiciones - Guardar nueva requisición con snapshot histórico en PostgreSQL
 router.post('/', requirePerm('puede_computos'), async (req, res) => {
   const {
     proyecto,
@@ -58,6 +101,7 @@ router.post('/', requirePerm('puede_computos'), async (req, res) => {
     ubicacion = '',
     nivel_tension = '13.8 kV / BT',
     observaciones = '',
+    estado = 'BORRADOR',
     items = [],
   } = req.body;
 
@@ -72,6 +116,7 @@ router.post('/', requirePerm('puede_computos'), async (req, res) => {
     });
   }
 
+  const cleanEstado = normalizeEstado(estado);
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -87,8 +132,9 @@ router.post('/', requirePerm('puede_computos'), async (req, res) => {
     const codigo = `REQ-${year}-${String(nextNum).padStart(3, '0')}`;
 
     const reqInsert = await client.query(
-      `INSERT INTO requisiciones (codigo, proyecto, solicitante, ubicacion, nivel_tension, observaciones)
-       VALUES ($1, $2, $3, $4, $5, $6)
+      `INSERT INTO requisiciones
+         (codigo, proyecto, solicitante, ubicacion, nivel_tension, observaciones, estado, usuario_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        RETURNING *`,
       [
         codigo,
@@ -97,6 +143,8 @@ router.post('/', requirePerm('puede_computos'), async (req, res) => {
         ubicacion.trim(),
         nivel_tension.trim(),
         observaciones.trim(),
+        cleanEstado,
+        req.user?.id || null,
       ]
     );
 
@@ -104,41 +152,45 @@ router.post('/', requirePerm('puede_computos'), async (req, res) => {
     const insertedItems = [];
 
     for (const item of items) {
+      const unitPrice = parsePrice(item.precio_referencia);
       const itemRes = await client.query(
         `INSERT INTO requisicion_items
-           (requisicion_id, material_id, titulo, categoria, unidad, cantidad, nota_tecnica)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+           (requisicion_id, material_id, codigo_interno, codigo_sap, titulo, titulo_en, titulo_cn,
+            categoria, unidad, unidad_medida_cn, cantidad, precio_unitario, nota_tecnica)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
          RETURNING *`,
         [
           createdReq.id,
           item.material_id || item.id || null,
+          item.codigo_interno || null,
+          item.codigo_sap || null,
           item.title || item.titulo,
+          item.titulo_en || null,
+          item.titulo_cn || null,
           item.category || item.categoria,
           item.unidad || 'PZA',
+          item.unidad_medida_cn || null,
           Number(item.cantidad) || 1,
+          unitPrice,
           (item.nota_tecnica || '').trim(),
         ]
       );
-      const row = itemRes.rows[0];
-      insertedItems.push({
-        id: row.id,
-        material_id: row.material_id,
-        title: row.titulo,
-        category: row.categoria,
-        unidad: row.unidad,
-        cantidad: Number(row.cantidad),
-        precio_referencia: item.precio_referencia ?? null,
-        imagen_url: item.imagen_url || null,
-        nota_tecnica: row.nota_tecnica || '',
-      });
+      insertedItems.push(mapItemRow(itemRes.rows[0], item));
     }
 
     await client.query('COMMIT');
 
+    logAudit(req, {
+      accion: 'CREAR_REQUISICION',
+      entidad: 'REQUISICION',
+      entidad_id: createdReq.codigo,
+      detalle: `${createdReq.proyecto} (${insertedItems.length} ítems, ${cleanEstado})`,
+    });
     res.status(201).json({
       message: `Requisición ${codigo} guardada exitosamente en PostgreSQL.`,
       requisicion: {
         ...createdReq,
+        autor_nombre: req.user?.nombre_completo || null,
         items: insertedItems,
       },
     });
@@ -154,7 +206,7 @@ router.post('/', requirePerm('puede_computos'), async (req, res) => {
   }
 });
 
-// PUT /api/requisiciones/:id - Actualizar una requisición existente
+// PUT /api/requisiciones/:id - Actualizar una requisición existente y su snapshot
 router.put('/:id', requirePerm('puede_computos'), async (req, res) => {
   const { id } = req.params;
   const {
@@ -163,6 +215,7 @@ router.put('/:id', requirePerm('puede_computos'), async (req, res) => {
     ubicacion = '',
     nivel_tension = '13.8 kV / BT',
     observaciones = '',
+    estado = 'BORRADOR',
     items = [],
   } = req.body;
 
@@ -177,6 +230,7 @@ router.put('/:id', requirePerm('puede_computos'), async (req, res) => {
     });
   }
 
+  const cleanEstado = normalizeEstado(estado);
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -188,8 +242,10 @@ router.put('/:id', requirePerm('puede_computos'), async (req, res) => {
          solicitante = $2,
          ubicacion = $3,
          nivel_tension = $4,
-         observaciones = $5
-       WHERE id = $6
+         observaciones = $5,
+         estado = $6,
+         updated_at = CURRENT_TIMESTAMP
+       WHERE id = $7
        RETURNING *`,
       [
         proyecto.trim(),
@@ -197,6 +253,7 @@ router.put('/:id', requirePerm('puede_computos'), async (req, res) => {
         ubicacion.trim(),
         nivel_tension.trim(),
         observaciones.trim(),
+        cleanEstado,
         id,
       ]
     );
@@ -211,37 +268,40 @@ router.put('/:id', requirePerm('puede_computos'), async (req, res) => {
 
     const insertedItems = [];
     for (const item of items) {
+      const unitPrice = parsePrice(item.precio_referencia);
       const itemRes = await client.query(
         `INSERT INTO requisicion_items
-           (requisicion_id, material_id, titulo, categoria, unidad, cantidad, nota_tecnica)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+           (requisicion_id, material_id, codigo_interno, codigo_sap, titulo, titulo_en, titulo_cn,
+            categoria, unidad, unidad_medida_cn, cantidad, precio_unitario, nota_tecnica)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
          RETURNING *`,
         [
           updatedReq.id,
           item.material_id || item.id || null,
+          item.codigo_interno || null,
+          item.codigo_sap || null,
           item.title || item.titulo,
+          item.titulo_en || null,
+          item.titulo_cn || null,
           item.category || item.categoria,
           item.unidad || 'PZA',
+          item.unidad_medida_cn || null,
           Number(item.cantidad) || 1,
+          unitPrice,
           (item.nota_tecnica || '').trim(),
         ]
       );
-      const row = itemRes.rows[0];
-      insertedItems.push({
-        id: row.id,
-        material_id: row.material_id,
-        title: row.titulo,
-        category: row.categoria,
-        unidad: row.unidad,
-        cantidad: Number(row.cantidad),
-        precio_referencia: item.precio_referencia ?? null,
-        imagen_url: item.imagen_url || null,
-        nota_tecnica: row.nota_tecnica || '',
-      });
+      insertedItems.push(mapItemRow(itemRes.rows[0], item));
     }
 
     await client.query('COMMIT');
 
+    logAudit(req, {
+      accion: 'EDITAR_REQUISICION',
+      entidad: 'REQUISICION',
+      entidad_id: updatedReq.codigo,
+      detalle: `${updatedReq.proyecto} (${insertedItems.length} ítems, ${cleanEstado})`,
+    });
     res.json({
       message: `Requisición ${updatedReq.codigo} actualizada exitosamente en PostgreSQL.`,
       requisicion: {
@@ -261,6 +321,43 @@ router.put('/:id', requirePerm('puede_computos'), async (req, res) => {
   }
 });
 
+// PATCH /api/requisiciones/:id/estado - Cambiar estado de una requisición
+router.patch('/:id/estado', requirePerm('puede_computos'), async (req, res) => {
+  const { id } = req.params;
+  const rawEstado = String(req.body?.estado || '').trim().toUpperCase();
+  if (!VALID_ESTADOS.includes(rawEstado)) {
+    return res.status(400).json({
+      error: `Estado no válido. Valores permitidos: ${VALID_ESTADOS.join(', ')}.`,
+    });
+  }
+
+  try {
+    const result = await pool.query(
+      `UPDATE requisiciones
+       SET estado = $1, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $2
+       RETURNING id, codigo, estado, updated_at`,
+      [rawEstado, id]
+    );
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: 'Requisición no encontrada.' });
+    }
+    logAudit(req, {
+      accion: 'CAMBIAR_ESTADO_REQUISICION',
+      entidad: 'REQUISICION',
+      entidad_id: result.rows[0].codigo,
+      detalle: `Estado cambiado a ${rawEstado}`,
+    });
+    res.json({
+      message: `Estado de ${result.rows[0].codigo} actualizado a ${rawEstado}.`,
+      requisicion: result.rows[0],
+    });
+  } catch (error) {
+    console.error('Error al actualizar estado de requisición:', error.message);
+    res.status(500).json({ error: 'No se pudo actualizar el estado de la requisición.' });
+  }
+});
+
 // DELETE /api/requisiciones/:id - Eliminar requisición
 router.delete('/:id', requirePerm('puede_computos'), async (req, res) => {
   const { id } = req.params;
@@ -272,6 +369,12 @@ router.delete('/:id', requirePerm('puede_computos'), async (req, res) => {
     if (result.rowCount === 0) {
       return res.status(404).json({ error: 'Requisición no encontrada.' });
     }
+    logAudit(req, {
+      accion: 'ELIMINAR_REQUISICION',
+      entidad: 'REQUISICION',
+      entidad_id: result.rows[0].codigo,
+      detalle: result.rows[0].proyecto,
+    });
     res.json({
       message: 'Requisición eliminada correctamente de PostgreSQL.',
       deleted: result.rows[0],

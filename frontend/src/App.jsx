@@ -16,6 +16,7 @@ import DatasheetModal from './components/DatasheetModal';
 import LoginPage from './components/LoginPage';
 import UsersModal from './components/UsersModal';
 import FamiliasModal from './components/FamiliasModal';
+import AdminToolsModal from './components/AdminToolsModal';
 import {
   apiFetch,
   API_BASE,
@@ -23,7 +24,6 @@ import {
   AUTH_TOKEN_KEY,
 } from './utils/api';
 
-const STORAGE_KEY = 'servimeta_custom_catalog_images_v2';
 const REQ_STORAGE_KEY = 'servimeta_active_requisicion_draft_v2';
 const VIEW_MODE_KEY = 'servimeta_catalog_view_mode_v1';
 const SIDEBAR_COLLAPSED_KEY = 'servimeta_sidebar_collapsed_v1';
@@ -211,14 +211,7 @@ export default function App() {
     }, 80);
   };
 
-  const [customImages, setCustomImages] = useState(() => {
-    try {
-      const storedImg = localStorage.getItem(STORAGE_KEY);
-      return storedImg ? JSON.parse(storedImg) : {};
-    } catch {
-      return {};
-    }
-  });
+  const [customImages, setCustomImages] = useState({});
 
   // Estado de la planilla activa de Cómputos Métricos / Requisición
   const [reqItems, setReqItems] = useState(() => {
@@ -236,6 +229,12 @@ export default function App() {
 
   // Estado para modal de gestión de Familias de Materiales (CRUD)
   const [isFamiliasModalOpen, setIsFamiliasModalOpen] = useState(false);
+
+  // Estado para modal de Herramientas Avanzadas (Carga Masiva + Auditoría)
+  const [adminToolsState, setAdminToolsState] = useState({
+    isOpen: false,
+    tab: 'bulk',
+  });
 
   // Estado para modal de foto rápida
   const [editingImageItem, setEditingImageItem] = useState(null);
@@ -384,14 +383,8 @@ export default function App() {
       });
 
       setMaterialsData(mapped);
-
-      setCustomImages((prev) => {
-        const merged = dbImages;
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-        } catch {}
-        return merged;
-      });
+      // Mantener el mapa de imágenes solo en memoria (PostgreSQL es la fuente de verdad)
+      setCustomImages(dbImages);
     } catch (err) {
       console.error('Error cargando materiales desde la API PostgreSQL:', err);
       if (currentUser?.isDemo) {
@@ -431,7 +424,11 @@ export default function App() {
     let outOfStock = 0;
     let withPhoto = 0;
     let withoutPhoto = 0;
+    let withDrawing = 0;
+    let withoutDrawing = 0;
     let withPdf = 0;
+    let withoutPrice = 0;
+    let withoutSupplier = 0;
 
     for (const item of materialsData) {
       if (item.en_stock !== false) inStock++;
@@ -441,10 +438,31 @@ export default function App() {
       if (hasImg) withPhoto++;
       else withoutPhoto++;
 
+      if (item.dibujo_tecnico_url) withDrawing++;
+      else withoutDrawing++;
+
       if (item.datasheet_url) withPdf++;
+
+      if (!(item.precio_referencia != null && Number(item.precio_referencia) > 0)) {
+        withoutPrice++;
+      }
+
+      if (!item.proveedor_nombre || !item.proveedor_nombre.trim()) {
+        withoutSupplier++;
+      }
     }
 
-    return { inStock, outOfStock, withPhoto, withoutPhoto, withPdf };
+    return {
+      inStock,
+      outOfStock,
+      withPhoto,
+      withoutPhoto,
+      withDrawing,
+      withoutDrawing,
+      withPdf,
+      withoutPrice,
+      withoutSupplier,
+    };
   }, [materialsData, customImages]);
 
   // Filtrado por texto (ES / EN / CN / SAP / Código Interno), categoría y estado + ordenamiento
@@ -468,13 +486,30 @@ export default function App() {
       else if (statusFilter === 'OUT_OF_STOCK') matchesStatus = item.en_stock === false;
       else if (statusFilter === 'WITH_PHOTO') matchesStatus = hasImg;
       else if (statusFilter === 'WITHOUT_PHOTO') matchesStatus = !hasImg;
+      else if (statusFilter === 'WITH_DRAWING') matchesStatus = Boolean(item.dibujo_tecnico_url);
+      else if (statusFilter === 'WITHOUT_DRAWING') matchesStatus = !item.dibujo_tecnico_url;
       else if (statusFilter === 'WITH_PDF') matchesStatus = Boolean(item.datasheet_url);
+      else if (statusFilter === 'WITHOUT_PRICE') {
+        matchesStatus = !(item.precio_referencia != null && Number(item.precio_referencia) > 0);
+      } else if (statusFilter === 'WITHOUT_SUPPLIER') {
+        matchesStatus = !item.proveedor_nombre || !item.proveedor_nombre.trim();
+      }
 
       return matchesSearch && matchesCategory && matchesStatus;
     });
 
     if (sortBy === 'id_asc') {
       return [...filtered].sort((a, b) => Number(a.id) - Number(b.id));
+    }
+    if (sortBy === 'code_asc') {
+      return [...filtered].sort((a, b) =>
+        (a.codigo_interno || '\uffff').localeCompare(b.codigo_interno || '\uffff', 'es')
+      );
+    }
+    if (sortBy === 'sap_asc') {
+      return [...filtered].sort((a, b) =>
+        (a.codigo_sap || '\uffff').localeCompare(b.codigo_sap || '\uffff', 'es')
+      );
     }
     if (sortBy === 'title_asc') {
       return [...filtered].sort((a, b) =>
@@ -561,11 +596,6 @@ export default function App() {
 
   const persistCustomImages = (updatedImages) => {
     setCustomImages(updatedImages);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedImages));
-    } catch (e) {
-      console.error('Error guardando en localStorage:', e);
-    }
   };
 
   // --- OPERACIONES DE CÓMPUTOS MÉTRICOS / REQUISICIÓN ---
@@ -581,6 +611,11 @@ export default function App() {
                 ...r,
                 cantidad: Number(r.cantidad) + 1,
                 imagen_url: r.imagen_url || itemImage,
+                codigo_interno: r.codigo_interno || item.codigo_interno || null,
+                codigo_sap: r.codigo_sap || item.codigo_sap || null,
+                titulo_en: r.titulo_en || item.titulo_en || null,
+                titulo_cn: r.titulo_cn || item.titulo_cn || null,
+                unidad_medida_cn: r.unidad_medida_cn || item.unidad_medida_cn || null,
               }
             : r
         );
@@ -590,9 +625,14 @@ export default function App() {
         {
           material_id: item.id,
           id: item.id,
+          codigo_interno: item.codigo_interno || null,
+          codigo_sap: item.codigo_sap || null,
           title: item.title,
+          titulo_en: item.titulo_en || null,
+          titulo_cn: item.titulo_cn || null,
           category: item.category,
           unidad: inferDefaultUnit(item),
+          unidad_medida_cn: item.unidad_medida_cn || null,
           cantidad: 1,
           precio_referencia: item.precio_referencia ?? null,
           imagen_url: itemImage,
@@ -936,7 +976,7 @@ export default function App() {
         onCloseMobile={() => setMobileDrawerOpen(false)}
         currentUser={currentUser}
         totalCount={materialsData.length}
-        familiasCount={familias.length || 11}
+        familiasCount={familias.length || 17}
         reqCount={reqItems.length}
         onOpenCreateModal={() =>
           setMaterialModalState({ isOpen: true, mode: 'create', item: null })
@@ -961,7 +1001,7 @@ export default function App() {
           mobileSearchOpen={mobileSearchOpen}
           onToggleMobileSearch={() => setMobileSearchOpen((prev) => !prev)}
           totalCount={materialsData.length}
-          familiasCount={familias.length || 11}
+          familiasCount={familias.length || 17}
           reqCount={reqItems.length}
           currentUser={currentUser}
           onLogout={handleLogout}
@@ -1053,7 +1093,14 @@ export default function App() {
                 setMaterialModalState({ isOpen: true, mode: 'create', item: null })
               }
               onOpenRequisitionModal={() => setIsReqModalOpen(true)}
+              onOpenAdminTools={(tab = 'bulk') =>
+                setAdminToolsState({ isOpen: true, tab })
+              }
               canCreate={Boolean(currentUser?.puede_crear)}
+              canEdit={Boolean(currentUser?.puede_editar)}
+              canAudit={Boolean(
+                currentUser?.puede_usuarios || currentUser?.rol === 'ADMIN'
+              )}
               canComputos={Boolean(currentUser?.puede_computos)}
             />
           ) : activeView === 'proveedores' && !isPrinting ? (
@@ -1328,6 +1375,22 @@ export default function App() {
           localStorage.setItem(AUTH_USER_KEY, JSON.stringify(updatedUser));
         }}
         apiBaseUrl={API_BASE}
+      />
+
+      {/* Modal de Herramientas Avanzadas: Carga Masiva + Auditoría */}
+      <AdminToolsModal
+        isOpen={adminToolsState.isOpen}
+        initialTab={adminToolsState.tab}
+        currentUser={currentUser}
+        onClose={() => setAdminToolsState((prev) => ({ ...prev, isOpen: false }))}
+        onBulkCompleted={(data) => {
+          fetchMateriales();
+          addToast(
+            `${data.updatedCount} ${data.tipo === 'dibujo' ? 'planos' : 'fotos'} vinculados correctamente`,
+            'success',
+            'Carga masiva completada'
+          );
+        }}
       />
     </div>
   );

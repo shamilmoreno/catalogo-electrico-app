@@ -2,6 +2,11 @@ const path = require('path');
 const fs = require('fs');
 const multer = require('multer');
 const { pool } = require('../config/db');
+const {
+  isExternalStorageConfigured,
+  uploadObject,
+  deleteObject,
+} = require('./storage');
 
 // Carpeta local donde se guardan/cachean las fotos y datasheets PDF subidos (backend/uploads)
 const uploadsDir = path.join(__dirname, '..', '..', 'uploads');
@@ -77,10 +82,25 @@ async function getFileFromDb(filename) {
   };
 }
 
-// Limpieza segura de archivos huérfanos en backend/uploads/ y en PostgreSQL (archivos_subidos)
+// Limpieza segura de archivos huérfanos en almacenamiento externo, backend/uploads/ y PostgreSQL (archivos_subidos)
 async function removeOldUploadFile(fileUrl, ignoreMaterialId = null) {
-  if (!fileUrl || typeof fileUrl !== 'string' || !fileUrl.includes('/uploads/')) return;
+  if (!fileUrl || typeof fileUrl !== 'string') return;
   try {
+    if (!fileUrl.includes('/uploads/')) {
+      // Verificar que ningún otro material esté usando la misma URL remota antes de borrarla
+      const inUseRemote = await pool.query(
+        `SELECT 1 FROM materiales
+         WHERE (imagen_url = $1 OR datasheet_url = $1 OR dibujo_tecnico_url = $1)
+           AND ($2::int IS NULL OR id <> $2::int)
+         LIMIT 1`,
+        [fileUrl, ignoreMaterialId]
+      );
+      if (inUseRemote.rowCount === 0) {
+        await deleteObject(fileUrl).catch(() => {});
+      }
+      return;
+    }
+
     const rawName = fileUrl.split('/uploads/').pop().split('?')[0];
     const safeFilename = path.basename(decodeURIComponent(rawName));
     if (!safeFilename) return;
@@ -106,6 +126,27 @@ async function removeOldUploadFile(fileUrl, ignoreMaterialId = null) {
   } catch (err) {
     console.warn('No se pudo limpiar archivo antiguo en uploads:', err.message);
   }
+}
+
+// Persistir un archivo recién subido: usa S3/R2/Supabase si está configurado,
+// o PostgreSQL (archivos_subidos BYTEA) + /uploads/ como respaldo automático.
+async function persistUploadedFile({ filename, mimeType, filePath, protoHost }) {
+  const safeFilename = path.basename(filename);
+  const resolvedMime = mimeType || getMimeTypeFromFilename(safeFilename);
+  const buffer = await fs.promises.readFile(filePath);
+
+  if (isExternalStorageConfigured()) {
+    const publicUrl = await uploadObject({
+      filename: safeFilename,
+      buffer,
+      mimeType: resolvedMime,
+    });
+    await fs.promises.unlink(filePath).catch(() => {});
+    return publicUrl;
+  }
+
+  await saveFileToDb(safeFilename, resolvedMime, buffer);
+  return `${protoHost}/uploads/${safeFilename}`;
 }
 
 // Configuración de Multer para guardar archivos en disco
@@ -176,6 +217,7 @@ module.exports = {
   getMimeTypeFromFilename,
   saveFileToDb,
   getFileFromDb,
+  persistUploadedFile,
   removeOldUploadFile,
   uploadImage,
   uploadPdf,

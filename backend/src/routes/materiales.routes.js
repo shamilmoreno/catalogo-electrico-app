@@ -1,12 +1,15 @@
+const path = require('path');
+const fs = require('fs');
 const express = require('express');
 const { pool } = require('../config/db');
 const { requirePerm } = require('../middleware/auth');
 const {
   uploadPdf,
   uploadDrawing,
+  persistUploadedFile,
   removeOldUploadFile,
-  saveFileToDb,
 } = require('../utils/uploads');
+const { logAudit } = require('../utils/audit');
 
 const router = express.Router();
 
@@ -28,10 +31,6 @@ router.get('/', async (req, res) => {
         descripcion_cn,
         unidad_medida,
         unidad_medida_cn,
-        titulo AS t,
-        categoria AS c,
-        descripcion AS d,
-        especificaciones AS s,
         imagen_url,
         dibujo_tecnico_url,
         datasheet_url,
@@ -57,6 +56,191 @@ router.get('/', async (req, res) => {
       details: error.message,
     });
   }
+});
+
+// POST /api/materiales/bulk-media - Carga masiva de fotos o dibujos técnicos emparejando por Código Interno, SAP o ID
+router.post('/bulk-media', requirePerm('puede_editar'), (req, res) => {
+  uploadDrawing.array('archivos', 200)(req, res, async (err) => {
+    if (err) {
+      return res.status(400).json({
+        error: err.message || 'Error al procesar los archivos subidos.',
+      });
+    }
+    const files = Array.isArray(req.files) ? req.files : [];
+    if (files.length === 0) {
+      return res.status(400).json({
+        error: 'No se seleccionaron archivos para la carga masiva.',
+      });
+    }
+
+    const tipo = String(req.body?.tipo || 'imagen').trim().toLowerCase() === 'dibujo'
+      ? 'dibujo'
+      : 'imagen';
+    const dryRun = String(req.body?.dryRun || '').toLowerCase() === 'true';
+    const columnName = tipo === 'dibujo' ? 'dibujo_tecnico_url' : 'imagen_url';
+    const proto =
+      (req.headers['x-forwarded-proto'] || '').split(',')[0].trim() || req.protocol;
+
+    const cleanupTempFile = async (filePath) => {
+      if (!filePath) return;
+      await fs.promises.unlink(filePath).catch(() => {});
+    };
+
+    try {
+      const matRes = await pool.query(
+        'SELECT id, titulo, codigo_interno, codigo_sap, imagen_url, dibujo_tecnico_url FROM materiales'
+      );
+
+      const byCodeExact = new Map();
+      const byCodeCompact = new Map();
+      const bySapToken = new Map();
+      const byId = new Map();
+
+      for (const m of matRes.rows) {
+        byId.set(String(m.id), m);
+        if (m.codigo_interno) {
+          const exact = m.codigo_interno.trim().toLowerCase();
+          byCodeExact.set(exact, m);
+          byCodeCompact.set(exact.replace(/[^a-z0-9]/g, ''), m);
+        }
+        if (m.codigo_sap) {
+          const tokens = m.codigo_sap
+            .split(/[/,;|\s]+/)
+            .map((t) => t.trim().toLowerCase())
+            .filter(Boolean);
+          for (const tok of tokens) {
+            if (!bySapToken.has(tok)) bySapToken.set(tok, m);
+          }
+        }
+      }
+
+      const findMatch = (originalName) => {
+        const stem = path
+          .basename(originalName || '', path.extname(originalName || ''))
+          .trim()
+          .toLowerCase();
+        if (!stem) return { material: null, matchedBy: null };
+
+        if (byCodeExact.has(stem)) {
+          return { material: byCodeExact.get(stem), matchedBy: 'codigo_interno' };
+        }
+        const compact = stem.replace(/[^a-z0-9]/g, '');
+        if (compact && byCodeCompact.has(compact)) {
+          return { material: byCodeCompact.get(compact), matchedBy: 'codigo_interno' };
+        }
+        // Permitir sufijos descriptivos como "001-AIS-001_frente.png"
+        const firstToken = stem.split(/[\s_]+/)[0];
+        if (firstToken && byCodeExact.has(firstToken)) {
+          return { material: byCodeExact.get(firstToken), matchedBy: 'codigo_interno' };
+        }
+        if (bySapToken.has(stem)) {
+          return { material: bySapToken.get(stem), matchedBy: 'codigo_sap' };
+        }
+        if (firstToken && bySapToken.has(firstToken)) {
+          return { material: bySapToken.get(firstToken), matchedBy: 'codigo_sap' };
+        }
+        if (/^\d+$/.test(stem) && byId.has(String(Number(stem)))) {
+          return { material: byId.get(String(Number(stem))), matchedBy: 'id' };
+        }
+        return { material: null, matchedBy: null };
+      };
+
+      const matched = [];
+      const unmatched = [];
+      let updatedCount = 0;
+
+      for (const file of files) {
+        const isPdf =
+          file.mimetype === 'application/pdf' ||
+          file.originalname.toLowerCase().endsWith('.pdf');
+        if (tipo === 'imagen' && isPdf) {
+          unmatched.push({
+            filename: file.originalname,
+            reason: 'Solo se permiten imágenes para fotografía (PDF es válido en Dibujo Técnico).',
+          });
+          await cleanupTempFile(file.path);
+          continue;
+        }
+
+        const { material, matchedBy } = findMatch(file.originalname);
+        if (!material) {
+          unmatched.push({
+            filename: file.originalname,
+            reason: 'Sin coincidencia por Código Interno, SAP o ID.',
+          });
+          await cleanupTempFile(file.path);
+          continue;
+        }
+
+        if (dryRun) {
+          matched.push({
+            filename: file.originalname,
+            material_id: material.id,
+            codigo_interno: material.codigo_interno,
+            titulo: material.titulo,
+            matchedBy,
+            replacesExisting: Boolean(material[columnName]),
+          });
+          await cleanupTempFile(file.path);
+          continue;
+        }
+
+        const fileUrl = await persistUploadedFile({
+          filename: file.filename,
+          mimeType: file.mimetype,
+          filePath: file.path,
+          protoHost: `${proto}://${req.get('host')}`,
+        });
+
+        const oldUrl = material[columnName];
+        await pool.query(
+          `UPDATE materiales SET ${columnName} = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`,
+          [fileUrl, material.id]
+        );
+        if (oldUrl && oldUrl !== fileUrl) {
+          await removeOldUploadFile(oldUrl, material.id);
+        }
+        material[columnName] = fileUrl;
+        updatedCount += 1;
+
+        matched.push({
+          filename: file.originalname,
+          material_id: material.id,
+          codigo_interno: material.codigo_interno,
+          titulo: material.titulo,
+          matchedBy,
+          url: fileUrl,
+          replacesExisting: Boolean(oldUrl),
+        });
+      }
+
+      if (!dryRun && updatedCount > 0) {
+        logAudit(req, {
+          accion: tipo === 'dibujo' ? 'CARGA_MASIVA_PLANOS' : 'CARGA_MASIVA_IMAGENES',
+          entidad: 'MATERIAL',
+          detalle: `${updatedCount} ${tipo === 'dibujo' ? 'planos' : 'imágenes'} vinculados (${unmatched.length} sin coincidencia)`,
+        });
+      }
+
+      return res.status(dryRun ? 200 : 201).json({
+        dryRun,
+        tipo,
+        totalReceived: files.length,
+        updatedCount,
+        matched,
+        unmatched,
+      });
+    } catch (bulkErr) {
+      for (const file of files) {
+        await cleanupTempFile(file.path);
+      }
+      console.error('Error en carga masiva de archivos:', bulkErr.message);
+      return res.status(500).json({
+        error: 'No se pudo completar la carga masiva de archivos.',
+        details: bulkErr.message,
+      });
+    }
+  });
 });
 
 // POST /api/materiales - Crear nuevo material
@@ -156,10 +340,6 @@ router.post('/', requirePerm('puede_crear'), async (req, res) => {
          descripcion_cn,
          unidad_medida,
          unidad_medida_cn,
-         titulo AS t,
-         categoria AS c,
-         descripcion AS d,
-         especificaciones AS s,
          imagen_url,
          dibujo_tecnico_url,
          datasheet_url,
@@ -200,6 +380,12 @@ router.post('/', requirePerm('puede_crear'), async (req, res) => {
       ]
     );
 
+    logAudit(req, {
+      accion: 'CREAR_MATERIAL',
+      entidad: 'MATERIAL',
+      entidad_id: result.rows[0].id,
+      detalle: `${result.rows[0].codigo_interno || ''} ${result.rows[0].titulo}`.trim(),
+    });
     res.status(201).json({
       message: 'Material creado exitosamente en PostgreSQL.',
       material: result.rows[0],
@@ -334,10 +520,6 @@ router.put('/:id', requirePerm('puede_editar'), async (req, res) => {
          descripcion_cn,
          unidad_medida,
          unidad_medida_cn,
-         titulo AS t,
-         categoria AS c,
-         descripcion AS d,
-         especificaciones AS s,
          imagen_url,
          dibujo_tecnico_url,
          datasheet_url,
@@ -389,6 +571,12 @@ router.put('/:id', requirePerm('puede_editar'), async (req, res) => {
       await removeOldUploadFile(oldDrawingUrl, id);
     }
 
+    logAudit(req, {
+      accion: 'EDITAR_MATERIAL',
+      entidad: 'MATERIAL',
+      entidad_id: result.rows[0].id,
+      detalle: `${result.rows[0].codigo_interno || ''} ${result.rows[0].titulo}`.trim(),
+    });
     res.json({
       message: 'Material actualizado correctamente en PostgreSQL.',
       material: result.rows[0],
@@ -458,6 +646,12 @@ router.delete('/:id', requirePerm('puede_eliminar'), async (req, res) => {
       await removeOldUploadFile(deleted.datasheet_url, id);
     }
 
+    logAudit(req, {
+      accion: 'ELIMINAR_MATERIAL',
+      entidad: 'MATERIAL',
+      entidad_id: deleted.id,
+      detalle: deleted.titulo,
+    });
     res.json({
       message: 'Material eliminado de PostgreSQL correctamente.',
       deleted,
@@ -527,10 +721,14 @@ router.post('/:id/upload-datasheet', requirePerm('puede_editar'), (req, res) => 
     const { id } = req.params;
     const proto =
       (req.headers['x-forwarded-proto'] || '').split(',')[0].trim() || req.protocol;
-    const pdfUrl = `${proto}://${req.get('host')}/uploads/${req.file.filename}`;
 
     try {
-      await saveFileToDb(req.file.filename, req.file.mimetype || 'application/pdf', req.file.path);
+      const pdfUrl = await persistUploadedFile({
+        filename: req.file.filename,
+        mimeType: req.file.mimetype || 'application/pdf',
+        filePath: req.file.path,
+        protoHost: `${proto}://${req.get('host')}`,
+      });
       const prevRes = await pool.query('SELECT datasheet_url FROM materiales WHERE id = $1', [id]);
       const oldPdfUrl = prevRes.rows[0]?.datasheet_url;
 
@@ -621,10 +819,14 @@ router.post('/:id/upload-dibujo', requirePerm('puede_editar'), (req, res) => {
     const { id } = req.params;
     const proto =
       (req.headers['x-forwarded-proto'] || '').split(',')[0].trim() || req.protocol;
-    const drawingUrl = `${proto}://${req.get('host')}/uploads/${req.file.filename}`;
 
     try {
-      await saveFileToDb(req.file.filename, req.file.mimetype, req.file.path);
+      const drawingUrl = await persistUploadedFile({
+        filename: req.file.filename,
+        mimeType: req.file.mimetype,
+        filePath: req.file.path,
+        protoHost: `${proto}://${req.get('host')}`,
+      });
       const prevRes = await pool.query(
         'SELECT dibujo_tecnico_url FROM materiales WHERE id = $1',
         [id]

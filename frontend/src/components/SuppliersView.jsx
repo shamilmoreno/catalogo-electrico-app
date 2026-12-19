@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { safeExternalUrl } from '../utils/api';
 
 export default function SuppliersView({
   materials = [],
@@ -168,9 +169,9 @@ export default function SuppliersView({
                     </td>
                     <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap">
                       <div className="inline-flex items-center gap-2">
-                        {sup.url && (
+                        {safeExternalUrl(sup.url) && (
                           <a
-                            href={sup.url}
+                            href={safeExternalUrl(sup.url)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="px-2.5 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-[11px] font-semibold transition inline-flex items-center gap-1"

@@ -2,6 +2,7 @@ const express = require('express');
 const { pool } = require('../config/db');
 const { hashPassword } = require('../database/initDb');
 const { requirePerm } = require('../middleware/auth');
+const { logAudit } = require('../utils/audit');
 
 const router = express.Router();
 
@@ -79,6 +80,12 @@ router.post('/', requirePerm('puede_usuarios'), async (req, res) => {
       ]
     );
 
+    logAudit(req, {
+      accion: 'CREAR_USUARIO',
+      entidad: 'USUARIO',
+      entidad_id: result.rows[0].id,
+      detalle: `Usuario ${result.rows[0].username} (${result.rows[0].rol})`,
+    });
     res.status(201).json({
       message: 'Usuario creado exitosamente en PostgreSQL.',
       usuario: result.rows[0],
@@ -205,6 +212,12 @@ router.put('/:id', requirePerm('puede_usuarios'), async (req, res) => {
       return res.status(404).json({ error: 'Usuario no encontrado.' });
     }
 
+    logAudit(req, {
+      accion: 'EDITAR_USUARIO',
+      entidad: 'USUARIO',
+      entidad_id: result.rows[0].id,
+      detalle: `Usuario ${result.rows[0].username} (${result.rows[0].rol})`,
+    });
     res.json({
       message: 'Usuario y permisos actualizados en PostgreSQL.',
       usuario: result.rows[0],
@@ -244,6 +257,12 @@ router.delete('/:id', requirePerm('puede_usuarios'), async (req, res) => {
     if (result.rowCount === 0) {
       return res.status(404).json({ error: 'Usuario no encontrado.' });
     }
+    logAudit(req, {
+      accion: 'ELIMINAR_USUARIO',
+      entidad: 'USUARIO',
+      entidad_id: result.rows[0].id,
+      detalle: `Usuario ${result.rows[0].username}`,
+    });
     res.json({
       message: 'Usuario eliminado correctamente.',
       deleted: result.rows[0],

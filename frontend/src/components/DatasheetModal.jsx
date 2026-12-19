@@ -1,14 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { CategorySVG } from './ProductCard';
-import { apiFetch, resolveMediaUrl, isPdfUrl } from '../utils/api';
-
-function escapeHtmlAttr(str) {
-  return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-}
+import {
+  apiFetch,
+  resolveMediaUrl,
+  isPdfUrl,
+  escapeHtml,
+  safeExternalUrl,
+} from '../utils/api';
 
 function analyzeElectricalParameters(item) {
   const upper = (item?.title || '').toUpperCase();
@@ -254,15 +252,15 @@ export default function DatasheetModal({
     });
 
     const imageBlock = activeImage
-      ? `<img src="${escapeHtmlAttr(activeImage)}" alt="${escapeHtmlAttr(item.title)}" style="max-height:220px;max-width:100%;object-fit:contain;" />`
-      : `<div style="padding:30px;text-align:center;color:#601717;font-weight:bold;font-size:15px;border:2px dashed #d4d4d8;border-radius:8px;width:80%;">ESQUEMA TÉCNICO ESTÁNDAR<br/><span style="font-size:12px;color:#71717a;">${item.category}</span></div>`;
+      ? `<img src="${escapeHtml(activeImage)}" alt="${escapeHtml(item.title)}" style="max-height:220px;max-width:100%;object-fit:contain;" />`
+      : `<div style="padding:30px;text-align:center;color:#601717;font-weight:bold;font-size:15px;border:2px dashed #d4d4d8;border-radius:8px;width:80%;">ESQUEMA TÉCNICO ESTÁNDAR<br/><span style="font-size:12px;color:#71717a;">${escapeHtml(item.category)}</span></div>`;
 
     const drawingPrintSection =
       resolvedDrawingUrl && !drawingIsPdf
         ? `
         <div class="section-title">4. Dibujo Técnico / Plano Acotado</div>
         <div class="info-box" style="text-align:center;page-break-inside:avoid;">
-          <img src="${escapeHtmlAttr(resolvedDrawingUrl)}" alt="Dibujo técnico de ${escapeHtmlAttr(item.title)}" style="max-height:360px;max-width:100%;object-fit:contain;margin:0 auto;display:block;" />
+          <img src="${escapeHtml(resolvedDrawingUrl)}" alt="Dibujo técnico de ${escapeHtml(item.title)}" style="max-height:360px;max-width:100%;object-fit:contain;margin:0 auto;display:block;" />
         </div>`
         : '';
 
@@ -274,7 +272,7 @@ export default function DatasheetModal({
       <html lang="es">
       <head>
         <meta charset="UTF-8" />
-        <title>Ficha Técnica ${tech.codigoCatalogo} - ${item.title}</title>
+        <title>Ficha Técnica ${escapeHtml(tech.codigoCatalogo)} - ${escapeHtml(item.title)}</title>
         <style>
           body { font-family: 'Segoe UI', Arial, sans-serif; color: #18181b; margin: 32px; font-size: 12.5px; line-height: 1.5; }
           .top-bar { border-bottom: 4px solid #601717; padding-bottom: 14px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
@@ -295,11 +293,11 @@ export default function DatasheetModal({
         <div class="top-bar">
           <div>
             <div class="doc-type">Servimeta C.A. • Hoja de Datos Técnicos (Datasheet)</div>
-            <h1 class="doc-title">${item.title}</h1>
+            <h1 class="doc-title">${escapeHtml(item.title)}</h1>
           </div>
           <div class="code-box">
             <div style="font-size:10px;color:#a1a1aa;">CÓDIGO CATÁLOGO</div>
-            <div style="font-size:16px;font-weight:bold;">${tech.codigoCatalogo}</div>
+            <div style="font-size:16px;font-weight:bold;">${escapeHtml(tech.codigoCatalogo)}</div>
           </div>
         </div>
 
@@ -311,21 +309,21 @@ export default function DatasheetModal({
             <table style="margin-bottom:0;">
               <tr>
                 <th>Código Interno (ID BD)</th>
-                <td><strong>${escapeHtmlAttr(tech.codigoCatalogo)}</strong> (Registro #${item.id})</td>
+                <td><strong>${escapeHtml(tech.codigoCatalogo)}</strong> (Registro #${escapeHtml(item.id)})</td>
               </tr>
               ${item.codigo_sap ? `
               <tr>
                 <th>Código SAP</th>
-                <td><strong>${escapeHtmlAttr(item.codigo_sap)}</strong></td>
+                <td><strong>${escapeHtml(item.codigo_sap)}</strong></td>
               </tr>` : ''}
               ${item.unidad_medida || item.unidad_medida_cn ? `
               <tr>
                 <th>Unidad de Medida</th>
-                <td>${escapeHtmlAttr([item.unidad_medida, item.unidad_medida_cn].filter(Boolean).join(' / '))}</td>
+                <td>${escapeHtml([item.unidad_medida, item.unidad_medida_cn].filter(Boolean).join(' / '))}</td>
               </tr>` : ''}
               <tr>
                 <th>Familia Oficial</th>
-                <td>${item.category}</td>
+                <td>${escapeHtml(item.category)}</td>
               </tr>
               <tr>
                 <th>Estado en Almacén</th>
@@ -333,27 +331,27 @@ export default function DatasheetModal({
               </tr>
               <tr>
                 <th>Material Constructivo</th>
-                <td>${tech.materialBase}</td>
+                <td>${escapeHtml(tech.materialBase)}</td>
               </tr>
               <tr>
                 <th>Dimensiones / Calibre</th>
-                <td><strong>${tech.dimensiones}</strong></td>
+                <td><strong>${escapeHtml(tech.dimensiones)}</strong></td>
               </tr>
               <tr>
                 <th>Nivel de Tensión / Red</th>
-                <td>${tech.nivelTension}</td>
+                <td>${escapeHtml(tech.nivelTension)}</td>
               </tr>
               <tr>
                 <th>Normas de Referencia</th>
-                <td>${tech.normaTecnica}</td>
+                <td>${escapeHtml(tech.normaTecnica)}</td>
               </tr>
               <tr>
                 <th>Condición de Montaje</th>
-                <td>${tech.instalacion}</td>
+                <td>${escapeHtml(tech.instalacion)}</td>
               </tr>
               <tr>
                 <th>Proveedor de Referencia</th>
-                <td><strong>${item.proveedor_nombre || 'Distribuidor Autorizado de Materiales Eléctricos'}</strong> ${item.proveedor_contacto ? `(${item.proveedor_contacto})` : ''}</td>
+                <td><strong>${escapeHtml(item.proveedor_nombre || 'Distribuidor Autorizado de Materiales Eléctricos')}</strong> ${item.proveedor_contacto ? `(${escapeHtml(item.proveedor_contacto)})` : ''}</td>
               </tr>
               ${item.precio_referencia != null && Number(item.precio_referencia) > 0 ? `
               <tr>
@@ -366,22 +364,22 @@ export default function DatasheetModal({
 
         <div class="section-title">1. Descripción Funcional y Aplicación (ES / EN / CN)</div>
         <div class="info-box">
-          <p style="margin:0 0 8px 0;"><strong>[ES] Español:</strong> ${escapeHtmlAttr(item.description)}</p>
-          ${item.titulo_en || item.descripcion_en ? `<p style="margin:0 0 8px 0;"><strong>[EN] English:</strong> ${item.titulo_en ? `<em>${escapeHtmlAttr(item.titulo_en)}</em> — ` : ''}${escapeHtmlAttr(item.descripcion_en || '')}</p>` : ''}
-          ${item.titulo_cn || item.descripcion_cn ? `<p style="margin:0;"><strong>[CN] 中文:</strong> ${item.titulo_cn ? `<em>${escapeHtmlAttr(item.titulo_cn)}</em> — ` : ''}${escapeHtmlAttr(item.descripcion_cn || '')}</p>` : ''}
+          <p style="margin:0 0 8px 0;"><strong>[ES] Español:</strong> ${escapeHtml(item.description)}</p>
+          ${item.titulo_en || item.descripcion_en ? `<p style="margin:0 0 8px 0;"><strong>[EN] English:</strong> ${item.titulo_en ? `<em>${escapeHtml(item.titulo_en)}</em> — ` : ''}${escapeHtml(item.descripcion_en || '')}</p>` : ''}
+          ${item.titulo_cn || item.descripcion_cn ? `<p style="margin:0;"><strong>[CN] 中文:</strong> ${item.titulo_cn ? `<em>${escapeHtml(item.titulo_cn)}</em> — ` : ''}${escapeHtml(item.descripcion_cn || '')}</p>` : ''}
         </div>
 
         <div class="section-title">2. Desglose de Nomenclatura y Especificaciones Técnicas</div>
         <div class="info-box">
-          ${item.specs}
+          ${escapeHtml(item.specs)}
         </div>
 
         <div class="section-title">3. Criterios de Inspección, Recepción y Almacenamiento</div>
         <div class="info-box">
           <ul style="margin:0;padding-left:18px;">
             <li>Verificar ausencia de rebabas, fisuras o defectos en el recubrimiento galvánico/superficial antes de su montaje en línea.</li>
-            <li>Comprobar correspondencia dimensional (${tech.dimensiones}) con los planos de la Unidad Constructiva aplicable.</li>
-            <li>Cumplimiento con especificaciones técnicas ${tech.normaTecnica}.</li>
+            <li>Comprobar correspondencia dimensional (${escapeHtml(tech.dimensiones)}) con los planos de la Unidad Constructiva aplicable.</li>
+            <li>Cumplimiento con especificaciones técnicas ${escapeHtml(tech.normaTecnica)}.</li>
           </ul>
         </div>
 
@@ -763,9 +761,9 @@ export default function DatasheetModal({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
-              {item.proveedor_url && (
+              {safeExternalUrl(item.proveedor_url) && (
                 <a
-                  href={item.proveedor_url}
+                  href={safeExternalUrl(item.proveedor_url)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-3.5 py-2 bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold rounded-xl shadow-sm flex items-center gap-1.5 transition"

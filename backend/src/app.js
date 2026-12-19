@@ -1,4 +1,5 @@
 const path = require('path');
+const zlib = require('zlib');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const express = require('express');
 const cors = require('cors');
@@ -9,9 +10,11 @@ const {
   uploadsDir,
   uploadImage,
   uploadDrawing,
-  saveFileToDb,
+  persistUploadedFile,
   getFileFromDb,
 } = require('./utils/uploads');
+const { getStorageProvider } = require('./utils/storage');
+const { getMailerProvider } = require('./utils/mailer');
 
 // Rutas modulares
 const authRoutes = require('./routes/auth.routes');
@@ -19,6 +22,7 @@ const usuariosRoutes = require('./routes/usuarios.routes');
 const familiasRoutes = require('./routes/familias.routes');
 const materialesRoutes = require('./routes/materiales.routes');
 const requisicionesRoutes = require('./routes/requisiciones.routes');
+const auditRoutes = require('./routes/audit.routes');
 
 const app = express();
 const PORT = parseInt(process.env.PORT || '3000', 10);
@@ -56,14 +60,8 @@ function isOriginAllowed(origin) {
   try {
     const url = new URL(normalized);
     const host = url.hostname.toLowerCase();
-    // Permitir subdominios de despliegue (Render, Railway, Vercel) y red local / localhost
-    if (
-      host === 'localhost' ||
-      host === '127.0.0.1' ||
-      host.endsWith('.onrender.com') ||
-      host.endsWith('.up.railway.app') ||
-      host.endsWith('.vercel.app')
-    ) {
+    // Permitir únicamente desarrollo local si no está en la lista explícita de orígenes
+    if (host === 'localhost' || host === '127.0.0.1') {
       return true;
     }
   } catch {
@@ -107,8 +105,50 @@ app.use((req, res, next) => {
 
 app.use(express.json({ limit: '10mb' }));
 
-// Servir públicamente la carpeta de imágenes y PDFs subidos
-app.use('/uploads', express.static(uploadsDir));
+// Compresión gzip ligera sin dependencias externas para respuestas JSON grandes
+app.use((req, res, next) => {
+  const acceptEncoding = String(req.headers['accept-encoding'] || '');
+  if (!acceptEncoding.includes('gzip')) return next();
+
+  const originalJson = res.json.bind(res);
+  res.json = (body) => {
+    const jsonStr = JSON.stringify(body);
+    if (!jsonStr || jsonStr.length < 1024) {
+      return originalJson(body);
+    }
+    zlib.gzip(Buffer.from(jsonStr, 'utf8'), (err, compressed) => {
+      if (err || res.headersSent) {
+        return originalJson(body);
+      }
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.setHeader('Content-Length', compressed.length);
+      return res.end(compressed);
+    });
+  };
+  next();
+});
+
+// Cabeceras seguras para servir archivos subidos (aislar SVG para evitar XSS almacenado)
+function applyUploadSecurityHeaders(res, filename) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  if (String(filename || '').toLowerCase().endsWith('.svg')) {
+    const safeName = path.basename(String(filename)).replace(/["\r\n]/g, '_');
+    res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'");
+    res.setHeader('Content-Disposition', `attachment; filename="${safeName}"`);
+  }
+}
+
+// Servir públicamente la carpeta de imágenes, dibujos técnicos y PDFs subidos
+app.use(
+  '/uploads',
+  express.static(uploadsDir, {
+    setHeaders(res, filePath) {
+      applyUploadSecurityHeaders(res, filePath);
+    },
+  })
+);
 
 app.get('/uploads/:filename', async (req, res) => {
   try {
@@ -116,6 +156,7 @@ app.get('/uploads/:filename', async (req, res) => {
     if (!fileData) {
       return res.status(404).json({ error: 'Archivo no encontrado.' });
     }
+    applyUploadSecurityHeaders(res, req.params.filename);
     res.setHeader('Content-Type', fileData.mimeType);
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     return res.send(fileData.buffer);
@@ -148,18 +189,23 @@ app.post('/api/upload', requirePerm('puede_editar', 'puede_crear'), (req, res) =
       });
     }
 
+    const proto =
+      (req.headers['x-forwarded-proto'] || '').split(',')[0].trim() || req.protocol;
+    let fileUrl;
     try {
-      await saveFileToDb(req.file.filename, req.file.mimetype, req.file.path);
+      fileUrl = await persistUploadedFile({
+        filename: req.file.filename,
+        mimeType: req.file.mimetype,
+        filePath: req.file.path,
+        protoHost: `${proto}://${req.get('host')}`,
+      });
     } catch (dbErr) {
-      console.error('Error respaldando imagen en PostgreSQL:', dbErr.message);
+      console.error('Error guardando imagen:', dbErr.message);
       return res.status(500).json({
-        error: 'No se pudo respaldar la imagen en PostgreSQL.',
+        error: 'No se pudo guardar la imagen en el almacenamiento.',
       });
     }
 
-    const proto =
-      (req.headers['x-forwarded-proto'] || '').split(',')[0].trim() || req.protocol;
-    const fileUrl = `${proto}://${req.get('host')}/uploads/${req.file.filename}`;
     res.status(201).json({
       message: 'Imagen subida correctamente desde tu PC.',
       url: fileUrl,
@@ -182,18 +228,23 @@ app.post('/api/upload-drawing', requirePerm('puede_editar', 'puede_crear'), (req
       });
     }
 
+    const proto =
+      (req.headers['x-forwarded-proto'] || '').split(',')[0].trim() || req.protocol;
+    let fileUrl;
     try {
-      await saveFileToDb(req.file.filename, req.file.mimetype, req.file.path);
+      fileUrl = await persistUploadedFile({
+        filename: req.file.filename,
+        mimeType: req.file.mimetype,
+        filePath: req.file.path,
+        protoHost: `${proto}://${req.get('host')}`,
+      });
     } catch (dbErr) {
-      console.error('Error respaldando dibujo técnico en PostgreSQL:', dbErr.message);
+      console.error('Error guardando dibujo técnico:', dbErr.message);
       return res.status(500).json({
-        error: 'No se pudo respaldar el dibujo técnico en PostgreSQL.',
+        error: 'No se pudo guardar el dibujo técnico en el almacenamiento.',
       });
     }
 
-    const proto =
-      (req.headers['x-forwarded-proto'] || '').split(',')[0].trim() || req.protocol;
-    const fileUrl = `${proto}://${req.get('host')}/uploads/${req.file.filename}`;
     res.status(201).json({
       message: 'Dibujo técnico subido correctamente desde tu PC.',
       url: fileUrl,
@@ -208,6 +259,7 @@ app.use('/api/usuarios', usuariosRoutes);
 app.use('/api/familias', familiasRoutes);
 app.use('/api/materiales', materialesRoutes);
 app.use('/api/requisiciones', requisicionesRoutes);
+app.use('/api/audit', auditRoutes);
 
 // Endpoint de salud y estado de PostgreSQL
 app.get('/api/health', async (req, res) => {
@@ -226,6 +278,8 @@ app.get('/api/health', async (req, res) => {
       items_with_datasheet_pdf: dbRes.rows[0].con_pdf,
       saved_requisiciones: reqRes.rows[0].total_req,
       total_users: usrRes.rows[0].total_users,
+      storage_provider: getStorageProvider(),
+      mailer_provider: getMailerProvider(),
     });
   } catch (error) {
     res.status(500).json({

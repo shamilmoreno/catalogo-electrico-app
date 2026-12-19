@@ -9,7 +9,10 @@ export default function DashboardSummary({
   onNavigateToCatalog,
   onOpenCreateModal,
   onOpenRequisitionModal,
+  onOpenAdminTools,
   canCreate = false,
+  canEdit = false,
+  canAudit = false,
   canComputos = false,
 }) {
   const total = materials.length || 0;
@@ -17,7 +20,11 @@ export default function DashboardSummary({
   const outOfStock = filterCounts.outOfStock || 0;
   const withPhoto = filterCounts.withPhoto || 0;
   const withoutPhoto = filterCounts.withoutPhoto || 0;
+  const withDrawing = filterCounts.withDrawing || 0;
+  const withoutDrawing = filterCounts.withoutDrawing || 0;
   const withPdf = filterCounts.withPdf || 0;
+  const withoutPrice = filterCounts.withoutPrice || 0;
+  const withoutSupplier = filterCounts.withoutSupplier || 0;
 
   const stockPct = total > 0 ? Math.round((inStock / total) * 100) : 0;
   const photoPct = total > 0 ? Math.round((withPhoto / total) * 100) : 0;
@@ -71,6 +78,26 @@ export default function DashboardSummary({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {canEdit && onOpenAdminTools && (
+            <button
+              type="button"
+              onClick={() => onOpenAdminTools('bulk')}
+              className="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold transition flex items-center gap-2 cursor-pointer"
+            >
+              <i className="fa-solid fa-images text-indigo-600" />
+              <span>Carga Masiva</span>
+            </button>
+          )}
+          {canAudit && onOpenAdminTools && (
+            <button
+              type="button"
+              onClick={() => onOpenAdminTools('audit')}
+              className="px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200/80 text-zinc-800 text-xs font-bold transition flex items-center gap-2 cursor-pointer"
+            >
+              <i className="fa-solid fa-shield-halved text-servimeta-700" />
+              <span>Auditoría</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => onNavigateToCatalog({})}
@@ -191,7 +218,7 @@ export default function DashboardSummary({
               {photoPct}%
             </span>
             <span className="text-[11px] text-zinc-500 font-mono tabular-nums">
-              {withPhoto} fotos • {withPdf} PDFs
+              {withPhoto} fotos • {withDrawing} planos • {withPdf} PDFs
             </span>
           </div>
           <div className="mt-2.5 h-1.5 bg-zinc-100 rounded-full overflow-hidden">
@@ -270,6 +297,48 @@ export default function DashboardSummary({
               </span>
               <span className="font-mono font-extrabold text-amber-800 bg-white px-2 py-0.5 rounded-md border border-amber-200 tabular-nums">
                 {withoutPhoto}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigateToCatalog({ status: 'WITHOUT_DRAWING' })}
+              className="w-full p-3 rounded-xl bg-indigo-50/70 hover:bg-indigo-50 border border-indigo-200/80 flex items-center justify-between text-xs transition cursor-pointer"
+            >
+              <span className="flex items-center gap-2.5 font-semibold text-indigo-900">
+                <i className="fa-solid fa-compass-drafting text-indigo-600" />
+                <span>Sin dibujo técnico / plano</span>
+              </span>
+              <span className="font-mono font-extrabold text-indigo-800 bg-white px-2 py-0.5 rounded-md border border-indigo-200 tabular-nums">
+                {withoutDrawing}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigateToCatalog({ status: 'WITHOUT_PRICE' })}
+              className="w-full p-3 rounded-xl bg-zinc-50 hover:bg-zinc-100 border border-zinc-200/80 flex items-center justify-between text-xs transition cursor-pointer"
+            >
+              <span className="flex items-center gap-2.5 font-semibold text-zinc-700">
+                <i className="fa-solid fa-dollar-sign text-zinc-500" />
+                <span>Sin precio de referencia</span>
+              </span>
+              <span className="font-mono font-extrabold text-zinc-800 bg-white px-2 py-0.5 rounded-md border border-zinc-200 tabular-nums">
+                {withoutPrice}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigateToCatalog({ status: 'WITHOUT_SUPPLIER' })}
+              className="w-full p-3 rounded-xl bg-zinc-50 hover:bg-zinc-100 border border-zinc-200/80 flex items-center justify-between text-xs transition cursor-pointer"
+            >
+              <span className="flex items-center gap-2.5 font-semibold text-zinc-700">
+                <i className="fa-solid fa-store-slash text-zinc-500" />
+                <span>Sin proveedor asignado</span>
+              </span>
+              <span className="font-mono font-extrabold text-zinc-800 bg-white px-2 py-0.5 rounded-md border border-zinc-200 tabular-nums">
+                {withoutSupplier}
               </span>
             </button>
 

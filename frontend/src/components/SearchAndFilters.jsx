@@ -49,6 +49,8 @@ export default function SearchAndFilters({
     { id: 'OUT_OF_STOCK', label: 'Agotados', count: filterCounts.outOfStock, icon: 'fa-ban text-rose-600' },
     { id: 'WITH_PHOTO', label: 'Con Foto', count: filterCounts.withPhoto, icon: 'fa-camera text-servimeta-700' },
     { id: 'WITHOUT_PHOTO', label: 'Sin Foto', count: filterCounts.withoutPhoto, icon: 'fa-image text-amber-600' },
+    { id: 'WITH_DRAWING', label: 'Con Plano', count: filterCounts.withDrawing, icon: 'fa-compass-drafting text-indigo-600' },
+    { id: 'WITHOUT_DRAWING', label: 'Sin Plano', count: filterCounts.withoutDrawing, icon: 'fa-ruler-combined text-zinc-500' },
     { id: 'WITH_PDF', label: 'Con Ficha PDF', count: filterCounts.withPdf, icon: 'fa-file-pdf text-rose-600' },
   ];
 
@@ -107,6 +109,8 @@ export default function SearchAndFilters({
                 className="w-full pl-8 pr-7 py-2 bg-zinc-50/80 hover:bg-zinc-50 focus:bg-white border border-zinc-200 rounded-xl text-xs text-zinc-700 focus:outline-none focus:ring-2 focus:ring-servimeta-600/20 focus:border-servimeta-700 appearance-none cursor-pointer font-semibold transition"
               >
                 <option value="id_asc">Código #ID</option>
+                <option value="code_asc">Código Interno</option>
+                <option value="sap_asc">Código SAP</option>
                 <option value="title_asc">Nombre A–Z</option>
                 <option value="price_asc">Precio menor</option>
                 <option value="price_desc">Precio mayor</option>

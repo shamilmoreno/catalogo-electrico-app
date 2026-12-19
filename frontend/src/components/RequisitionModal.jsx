@@ -1,14 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { apiFetch, resolveMediaUrl } from '../utils/api';
+import { apiFetch, resolveMediaUrl, escapeHtml } from '../utils/api';
 import { CategorySVG } from './ProductCard';
-
-function escapeHtmlAttr(str) {
-  return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-}
 
 function ReqItemThumb({ src, alt, category }) {
   const [imgError, setImgError] = useState(false);
@@ -45,6 +37,26 @@ const NIVELES_TENSION = [
   'Media Tensión 34.5 kV',
   'Alta Tensión / Subestación',
 ];
+
+const ESTADOS_REQUISICION = [
+  { value: 'BORRADOR', label: 'Borrador', badge: 'bg-zinc-100 text-zinc-700 border-zinc-300' },
+  { value: 'ENVIADA', label: 'Enviada', badge: 'bg-sky-50 text-sky-700 border-sky-200' },
+  { value: 'APROBADA', label: 'Aprobada', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  { value: 'COMPRADA', label: 'Comprada', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+];
+
+const EXPORT_LANG_OPTIONS = [
+  { value: 'ES', label: 'Solo ES' },
+  { value: 'ES_EN', label: 'ES + EN' },
+  { value: 'ES_EN_CN', label: 'ES + EN + CN' },
+];
+
+function getEstadoMeta(estado) {
+  return (
+    ESTADOS_REQUISICION.find((e) => e.value === String(estado || 'BORRADOR').toUpperCase()) ||
+    ESTADOS_REQUISICION[0]
+  );
+}
 
 export function inferDefaultUnit(item) {
   const u = (item?.unidad_medida || '').trim().toLowerCase();
@@ -87,7 +99,9 @@ export default function RequisitionModal({
   const [solicitante, setSolicitante] = useState('');
   const [ubicacion, setUbicacion] = useState('');
   const [nivelTension, setNivelTension] = useState(NIVELES_TENSION[0]);
+  const [estadoReq, setEstadoReq] = useState('BORRADOR');
   const [observaciones, setObservaciones] = useState('');
+  const [exportLang, setExportLang] = useState('ES_EN_CN');
 
   // Estado de guardado e historial en PostgreSQL
   const [saving, setSaving] = useState(false);
@@ -165,6 +179,7 @@ export default function RequisitionModal({
           solicitante,
           ubicacion,
           nivel_tension: nivelTension,
+          estado: estadoReq,
           observaciones,
           items: reqItems,
         }),
@@ -176,6 +191,7 @@ export default function RequisitionModal({
 
       setEditingReqId(data.requisicion.id);
       setEditingReqCodigo(data.requisicion.codigo);
+      setEstadoReq(data.requisicion.estado || estadoReq);
       setStatusMsg({
         type: 'success',
         text: isUpdate
@@ -196,26 +212,36 @@ export default function RequisitionModal({
   const handleExportCSV = () => {
     if (reqItems.length === 0) return;
 
+    const includeEn = exportLang === 'ES_EN' || exportLang === 'ES_EN_CN';
+    const includeCn = exportLang === 'ES_EN_CN';
+    const csvCell = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+
     const fecha = new Date().toLocaleDateString('es-ES');
+    const colHeaders = [
+      'ITEM',
+      'CÓDIGO INTERNO',
+      'CÓDIGO SAP',
+      'DESCRIPCIÓN [ES]',
+      ...(includeEn ? ['DESCRIPTION [EN]'] : []),
+      ...(includeCn ? ['中文名称 [CN]'] : []),
+      'FAMILIA',
+      'UNIDAD',
+      ...(includeCn ? ['单位 [CN]'] : []),
+      'CANTIDAD',
+      'PRECIO UNIT. REF. (USD)',
+      'SUBTOTAL EST. (USD)',
+      'ESTRUCTURA / NOTA DE CAMPO',
+    ];
+
     const headerLines = [
       ['SERVIMETA C.A. - RIF: J-30786992-5'],
       ['PLANILLA DE CÓMPUTOS MÉTRICOS Y REQUISICIÓN DE MATERIALES ELÉCTRICOS'],
-      ['Proyecto / Obra:', proyecto || 'Sin especificar', 'Fecha:', fecha],
-      ['Solicitante / Ing.:', solicitante || 'Sin especificar', 'Nivel de Tensión:', nivelTension],
-      ['Ubicación / Circuito:', ubicacion || 'Sin especificar', 'Total Renglones:', totalRenglones],
-      ['Observaciones:', observaciones || 'Ninguna', 'Presupuesto Estimado (USD):', totalEstimadoUsd.toFixed(2)],
+      ['Proyecto / Obra:', csvCell(proyecto || 'Sin especificar'), 'Fecha:', fecha, 'Estado:', estadoReq],
+      ['Solicitante / Ing.:', csvCell(solicitante || 'Sin especificar'), 'Nivel de Tensión:', csvCell(nivelTension)],
+      ['Ubicación / Circuito:', csvCell(ubicacion || 'Sin especificar'), 'Total Renglones:', totalRenglones],
+      ['Observaciones:', csvCell(observaciones || 'Ninguna'), 'Presupuesto Estimado (USD):', totalEstimadoUsd.toFixed(2)],
       [],
-      [
-        'ITEM',
-        'ID CATÁLOGO',
-        'DESCRIPCIÓN / NOMENCLATURA TÉCNICA',
-        'FAMILIA',
-        'UNIDAD',
-        'CANTIDAD',
-        'PRECIO UNIT. REF. (USD)',
-        'SUBTOTAL EST. (USD)',
-        'ESTRUCTURA / NOTA DE CAMPO',
-      ],
+      colHeaders,
     ];
 
     const itemLines = reqItems.map((it, idx) => {
@@ -223,20 +249,27 @@ export default function RequisitionModal({
       const subtotal = (Number(it.cantidad) || 0) * unitPrice;
       return [
         idx + 1,
-        `#${it.material_id || it.id}`,
-        `"${(it.title || '').replace(/"/g, '""')}"`,
-        `"${(it.category || '').replace(/"/g, '""')}"`,
+        csvCell(it.codigo_interno || `#${it.material_id || it.id}`),
+        csvCell(it.codigo_sap || ''),
+        csvCell(it.title || ''),
+        ...(includeEn ? [csvCell(it.titulo_en || '')] : []),
+        ...(includeCn ? [csvCell(it.titulo_cn || '')] : []),
+        csvCell(it.category || ''),
         it.unidad || 'PZA',
+        ...(includeCn ? [csvCell(it.unidad_medida_cn || '')] : []),
         it.cantidad,
         unitPrice > 0 ? unitPrice.toFixed(2) : '0.00',
         subtotal > 0 ? subtotal.toFixed(2) : '0.00',
-        `"${(it.nota_tecnica || '').replace(/"/g, '""')}"`,
+        csvCell(it.nota_tecnica || ''),
       ];
     });
 
+    const footerEmptyCols = new Array(
+      4 + (includeEn ? 1 : 0) + (includeCn ? 2 : 0)
+    ).fill('');
     const footerLines = [
       [],
-      ['', '', '', '', 'TOTALES:', totalUnidades, '', totalEstimadoUsd.toFixed(2), ''],
+      [...footerEmptyCols, 'TOTALES:', totalUnidades, '', totalEstimadoUsd.toFixed(2), ''],
     ];
 
     const allRows = [...headerLines, ...itemLines, ...footerLines]
@@ -252,7 +285,7 @@ export default function RequisitionModal({
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '_');
     link.href = url;
-    link.setAttribute('download', `requisicion_servimeta_${cleanName}.csv`);
+    link.setAttribute('download', `requisicion_servimeta_${cleanName}_${exportLang.toLowerCase()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -260,6 +293,8 @@ export default function RequisitionModal({
 
   const handlePrintRequisition = () => {
     if (reqItems.length === 0) return;
+    const includeEn = exportLang === 'ES_EN' || exportLang === 'ES_EN_CN';
+    const includeCn = exportLang === 'ES_EN_CN';
     const fecha = new Date().toLocaleDateString('es-ES', {
       year: 'numeric',
       month: 'long',
@@ -272,20 +307,31 @@ export default function RequisitionModal({
         const subtotal = (Number(it.cantidad) || 0) * unitPrice;
         const imgSrc = getItemImage(it);
         const imgCell = imgSrc
-          ? `<img src="${escapeHtmlAttr(imgSrc)}" alt="${escapeHtmlAttr(it.title)}" style="width:40px;height:40px;object-fit:contain;display:block;margin:0 auto;border-radius:4px;" />`
+          ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(it.title)}" style="width:40px;height:40px;object-fit:contain;display:block;margin:0 auto;border-radius:4px;" />`
           : `<span style="color:#a1a1aa;font-size:10px;">—</span>`;
+        const descExtra = [
+          includeEn && it.titulo_en
+            ? `<div style="font-size:10px;color:#3730a3;margin-top:2px;">EN: ${escapeHtml(it.titulo_en)}</div>`
+            : '',
+          includeCn && it.titulo_cn
+            ? `<div style="font-size:10px;color:#52525b;margin-top:1px;">CN: ${escapeHtml(it.titulo_cn)}</div>`
+            : '',
+        ].join('');
+        const sapHtml = it.codigo_sap
+          ? `<div style="font-size:9px;color:#71717a;margin-top:2px;">SAP: ${escapeHtml(it.codigo_sap)}</div>`
+          : '';
         return `
         <tr>
           <td style="text-align:center;font-weight:600;">${String(idx + 1).padStart(2, '0')}</td>
-          <td style="text-align:center;font-family:monospace;">#${it.material_id || it.id}</td>
+          <td style="text-align:center;font-family:monospace;font-size:10px;"><strong>${escapeHtml(it.codigo_interno || `#${it.material_id || it.id}`)}</strong>${sapHtml}</td>
           <td style="text-align:center;padding:4px;">${imgCell}</td>
-          <td style="font-weight:600;">${it.title}</td>
-          <td>${it.category}</td>
-          <td style="text-align:center;font-weight:600;">${it.unidad || 'PZA'}</td>
-          <td style="text-align:right;font-weight:700;font-size:13px;">${it.cantidad}</td>
+          <td><div style="font-weight:600;">${escapeHtml(it.title)}</div>${descExtra}</td>
+          <td style="font-size:10px;">${escapeHtml(it.category)}</td>
+          <td style="text-align:center;font-weight:600;">${escapeHtml(it.unidad || 'PZA')}${includeCn && it.unidad_medida_cn ? `<div style="font-size:9px;color:#71717a;">${escapeHtml(it.unidad_medida_cn)}</div>` : ''}</td>
+          <td style="text-align:right;font-weight:700;font-size:13px;">${escapeHtml(it.cantidad)}</td>
           <td style="text-align:right;font-family:monospace;">${unitPrice > 0 ? `$${unitPrice.toFixed(2)}` : '-'}</td>
           <td style="text-align:right;font-family:monospace;font-weight:700;">${subtotal > 0 ? `$${subtotal.toFixed(2)}` : '-'}</td>
-          <td>${it.nota_tecnica || '-'}</td>
+          <td>${escapeHtml(it.nota_tecnica || '-')}</td>
         </tr>`;
       })
       .join('');
@@ -298,7 +344,7 @@ export default function RequisitionModal({
       <html lang="es">
       <head>
         <meta charset="UTF-8" />
-        <title>Requisición de Materiales - ${proyecto || 'Cómputos Métricos'} | Servimeta C.A.</title>
+        <title>Requisición de Materiales - ${escapeHtml(proyecto || 'Cómputos Métricos')} | Servimeta C.A.</title>
         <style>
           body { font-family: 'Segoe UI', Arial, sans-serif; color: #18181b; margin: 28px; font-size: 12px; }
           .header { border-bottom: 4px solid #601717; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
@@ -334,11 +380,11 @@ export default function RequisitionModal({
         </div>
 
         <div class="meta-grid">
-          <div class="meta-item"><span class="meta-label">Proyecto / Obra:</span> ${proyecto || '___________________________'}</div>
-          <div class="meta-item"><span class="meta-label">Nivel de Tensión:</span> ${nivelTension}</div>
-          <div class="meta-item"><span class="meta-label">Ingeniero Solicitante:</span> ${solicitante || '___________________________'}</div>
-          <div class="meta-item"><span class="meta-label">Ubicación / Circuito:</span> ${ubicacion || '___________________________'}</div>
-          <div class="meta-item" style="grid-column: span 2;"><span class="meta-label">Observaciones Técnicas:</span> ${observaciones || 'Sin observaciones adicionales.'}</div>
+          <div class="meta-item"><span class="meta-label">Proyecto / Obra:</span> ${escapeHtml(proyecto || '___________________________')}</div>
+          <div class="meta-item"><span class="meta-label">Nivel de Tensión:</span> ${escapeHtml(nivelTension)}</div>
+          <div class="meta-item"><span class="meta-label">Ingeniero Solicitante:</span> ${escapeHtml(solicitante || '___________________________')}</div>
+          <div class="meta-item"><span class="meta-label">Ubicación / Circuito:</span> ${escapeHtml(ubicacion || '___________________________')}</div>
+          <div class="meta-item" style="grid-column: span 2;"><span class="meta-label">Observaciones Técnicas:</span> ${escapeHtml(observaciones || 'Sin observaciones adicionales.')}</div>
         </div>
 
         <table>
@@ -371,7 +417,7 @@ export default function RequisitionModal({
         <div class="signatures">
           <div class="sig-box">
             <strong>Elaborado por:</strong><br/>
-            ${solicitante || 'Ingeniero de Proyecto / Residente'}
+            ${escapeHtml(solicitante || 'Ingeniero de Proyecto / Residente')}
           </div>
           <div class="sig-box">
             <strong>Revisado y Aprobado por:</strong><br/>
@@ -399,6 +445,7 @@ export default function RequisitionModal({
     setSolicitante(reqRecord.solicitante || '');
     setUbicacion(reqRecord.ubicacion || '');
     setNivelTension(reqRecord.nivel_tension || NIVELES_TENSION[0]);
+    setEstadoReq(reqRecord.estado || 'BORRADOR');
     setObservaciones(reqRecord.observaciones || '');
     onLoadRequisition(reqRecord.items || []);
     setActiveTab('builder');
@@ -406,6 +453,25 @@ export default function RequisitionModal({
       type: 'success',
       text: `Requisición ${reqRecord.codigo} cargada en la planilla activa. Puedes actualizarla o guardarla como nueva.`,
     });
+  };
+
+  const handleChangeHistoryEstado = async (id, nextEstado) => {
+    try {
+      const res = await apiFetch(`/requisiciones/${id}/estado`, {
+        method: 'PATCH',
+        body: JSON.stringify({ estado: nextEstado }),
+      });
+      if (res.ok) {
+        setSavedRequisiciones((prev) =>
+          prev.map((r) => (r.id === id ? { ...r, estado: nextEstado } : r))
+        );
+        if (editingReqId === id) {
+          setEstadoReq(nextEstado);
+        }
+      }
+    } catch (e) {
+      console.error('Error cambiando estado de requisición:', e);
+    }
   };
 
   const handleDeleteFromHistory = async (id, codigo) => {
@@ -575,7 +641,7 @@ export default function RequisitionModal({
                   </select>
                 </div>
 
-                <div className="sm:col-span-5">
+                <div className="sm:col-span-4">
                   <label className="block text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-1">
                     Ubicación / Subestación / Tramo
                   </label>
@@ -588,7 +654,7 @@ export default function RequisitionModal({
                   />
                 </div>
 
-                <div className="sm:col-span-7">
+                <div className="sm:col-span-5">
                   <label className="block text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-1">
                     Observaciones Técnicas / Unidad Constructiva
                   </label>
@@ -596,9 +662,26 @@ export default function RequisitionModal({
                     type="text"
                     value={observaciones}
                     onChange={(e) => setObservaciones(e.target.value)}
-                    placeholder="Ej. Materiales para estructuras tangentes y retenidas según norma CADAFE/CORPOELEC"
+                    placeholder="Ej. Materiales para estructuras tangentes y retenidas"
                     className="w-full px-3 py-2 bg-zinc-50 focus:bg-white border border-zinc-200 rounded-xl text-xs focus:ring-2 focus:ring-servimeta-600/20 focus:border-servimeta-700 focus:outline-none transition"
                   />
+                </div>
+
+                <div className="sm:col-span-3">
+                  <label className="block text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-1">
+                    Estado
+                  </label>
+                  <select
+                    value={estadoReq}
+                    onChange={(e) => setEstadoReq(e.target.value)}
+                    className="w-full px-3 py-2 bg-zinc-50 focus:bg-white border border-zinc-200 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-servimeta-600/20 focus:border-servimeta-700 focus:outline-none cursor-pointer transition"
+                  >
+                    {ESTADOS_REQUISICION.map((est) => (
+                      <option key={est.value} value={est.value}>
+                        {est.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
@@ -626,7 +709,7 @@ export default function RequisitionModal({
                       <thead>
                         <tr className="bg-zinc-900 text-white text-[11px] uppercase tracking-wider border-b-2 border-servimeta-800">
                           <th className="py-3 px-3 text-center w-10">#</th>
-                          <th className="py-3 px-3 w-16">ID</th>
+                          <th className="py-3 px-3 w-28">Código</th>
                           <th className="py-3 px-3">Material / Nomenclatura</th>
                           <th className="py-3 px-3 w-24 text-center">Unidad</th>
                           <th className="py-3 px-3 w-32 text-center">Cantidad</th>
@@ -646,8 +729,13 @@ export default function RequisitionModal({
                               <td className="py-2.5 px-3 text-center font-mono font-bold text-zinc-400 tabular-nums">
                                 {String(idx + 1).padStart(2, '0')}
                               </td>
-                              <td className="py-2.5 px-3 font-mono text-zinc-600 font-semibold tabular-nums">
-                                #{it.material_id || it.id}
+                              <td className="py-2.5 px-3 font-mono text-zinc-700 font-semibold tabular-nums text-[11px]">
+                                <div>{it.codigo_interno || `#${it.material_id || it.id}`}</div>
+                                {it.codigo_sap && (
+                                  <div className="text-[9.5px] font-normal text-zinc-400">
+                                    SAP: {it.codigo_sap}
+                                  </div>
+                                )}
                               </td>
                               <td className="py-2.5 px-3">
                                 <div className="flex items-center gap-3">
@@ -658,7 +746,17 @@ export default function RequisitionModal({
                                   />
                                   <div className="min-w-0">
                                     <div className="font-bold text-zinc-900">{it.title}</div>
-                                    <div className="text-[10px] text-zinc-500">{it.category}</div>
+                                    {it.titulo_en && (
+                                      <div className="text-[10px] text-indigo-700/90 line-clamp-1">
+                                        EN: {it.titulo_en}
+                                      </div>
+                                    )}
+                                    {it.titulo_cn && (
+                                      <div className="text-[10px] text-zinc-500 line-clamp-1">
+                                        CN: {it.titulo_cn}
+                                      </div>
+                                    )}
+                                    <div className="text-[10px] text-zinc-400">{it.category}</div>
                                   </div>
                                 </div>
                               </td>
@@ -787,52 +885,87 @@ export default function RequisitionModal({
                   </p>
                 </div>
               ) : (
-                savedRequisiciones.map((req) => (
-                  <div
-                    key={req.id}
-                    className="bg-white border border-zinc-200/80 rounded-2xl p-4 shadow-card hover:border-servimeta-300 transition flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="bg-servimeta-50 text-servimeta-800 text-xs font-mono font-bold px-2.5 py-0.5 rounded-md border border-servimeta-200">
-                          {req.codigo}
-                        </span>
-                        <h4 className="font-display text-sm font-bold text-zinc-900">
-                          {req.proyecto}
-                        </h4>
-                        <span className="text-[11px] bg-zinc-100 text-zinc-700 px-2 py-0.5 rounded-md font-medium">
-                          {req.nivel_tension}
-                        </span>
+                savedRequisiciones.map((req) => {
+                  const estMeta = getEstadoMeta(req.estado);
+                  const reqTotalUsd = (req.items || []).reduce(
+                    (acc, it) =>
+                      acc + (Number(it.cantidad) || 0) * (Number(it.precio_referencia) || 0),
+                    0
+                  );
+                  return (
+                    <div
+                      key={req.id}
+                      className="bg-white border border-zinc-200/80 rounded-2xl p-4 shadow-card hover:border-servimeta-300 transition flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="bg-servimeta-50 text-servimeta-800 text-xs font-mono font-bold px-2.5 py-0.5 rounded-md border border-servimeta-200">
+                            {req.codigo}
+                          </span>
+                          <span
+                            className={`text-[10.5px] font-bold px-2 py-0.5 rounded-md border uppercase ${estMeta.badge}`}
+                          >
+                            {estMeta.label}
+                          </span>
+                          <h4 className="font-display text-sm font-bold text-zinc-900">
+                            {req.proyecto}
+                          </h4>
+                          <span className="text-[11px] bg-zinc-100 text-zinc-700 px-2 py-0.5 rounded-md font-medium">
+                            {req.nivel_tension}
+                          </span>
+                          {reqTotalUsd > 0 && (
+                            <span className="text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-md font-mono font-bold tabular-nums">
+                              ${reqTotalUsd.toFixed(2)} USD
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-zinc-500">
+                          <strong>Solicitante:</strong> {req.solicitante || 'N/A'} •{' '}
+                          {req.autor_nombre ? (
+                            <>
+                              <strong>Creado por:</strong> {req.autor_nombre} •{' '}
+                            </>
+                          ) : null}
+                          <strong>Ubicación:</strong> {req.ubicacion || 'N/A'} •{' '}
+                          <strong>Ítems:</strong> {req.items?.length || 0} renglones •{' '}
+                          <strong>Fecha:</strong>{' '}
+                          {new Date(req.created_at).toLocaleDateString('es-ES')}
+                        </p>
                       </div>
-                      <p className="text-xs text-zinc-500">
-                        <strong>Solicitante:</strong> {req.solicitante || 'N/A'} •{' '}
-                        <strong>Ubicación:</strong> {req.ubicacion || 'N/A'} •{' '}
-                        <strong>Ítems:</strong> {req.items?.length || 0} renglones •{' '}
-                        <strong>Fecha:</strong>{' '}
-                        {new Date(req.created_at).toLocaleDateString('es-ES')}
-                      </p>
-                    </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleLoadFromHistory(req)}
-                        className="px-3.5 py-2 bg-servimeta-800 hover:bg-servimeta-700 text-white text-xs font-semibold rounded-xl shadow-sm flex items-center gap-1.5 cursor-pointer transition"
-                      >
-                        <i className="fa-solid fa-file-import"></i>
-                        <span>Cargar en Planilla</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteFromHistory(req.id, req.codigo)}
-                        className="w-8 h-8 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs rounded-xl flex items-center justify-center cursor-pointer transition"
-                        title="Eliminar de PostgreSQL"
-                      >
-                        <i className="fa-solid fa-trash-can"></i>
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <select
+                          value={req.estado || 'BORRADOR'}
+                          onChange={(e) => handleChangeHistoryEstado(req.id, e.target.value)}
+                          aria-label={`Cambiar estado de ${req.codigo}`}
+                          className="px-2.5 py-2 bg-zinc-50 border border-zinc-200 rounded-xl text-[11px] font-semibold text-zinc-700 cursor-pointer focus:outline-none focus:ring-1 focus:ring-servimeta-700"
+                        >
+                          {ESTADOS_REQUISICION.map((est) => (
+                            <option key={est.value} value={est.value}>
+                              {est.label}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => handleLoadFromHistory(req)}
+                          className="px-3.5 py-2 bg-servimeta-800 hover:bg-servimeta-700 text-white text-xs font-semibold rounded-xl shadow-sm flex items-center gap-1.5 cursor-pointer transition"
+                        >
+                          <i className="fa-solid fa-file-import"></i>
+                          <span>Cargar en Planilla</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteFromHistory(req.id, req.codigo)}
+                          className="w-8 h-8 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs rounded-xl flex items-center justify-center cursor-pointer transition"
+                          title="Eliminar de PostgreSQL"
+                        >
+                          <i className="fa-solid fa-trash-can"></i>
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           )}
@@ -864,6 +997,23 @@ export default function RequisitionModal({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1.5 bg-zinc-100 border border-zinc-200 rounded-xl px-2.5 py-1">
+                <i className="fa-solid fa-language text-indigo-600 text-xs"></i>
+                <select
+                  value={exportLang}
+                  onChange={(e) => setExportLang(e.target.value)}
+                  aria-label="Idioma para exportar CSV o PDF"
+                  className="bg-transparent text-xs font-semibold text-zinc-700 focus:outline-none cursor-pointer py-1"
+                  title="Idiomas a incluir al exportar CSV o PDF"
+                >
+                  {EXPORT_LANG_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <button
                 type="button"
                 disabled={reqItems.length === 0}

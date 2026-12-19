@@ -1,93 +1,152 @@
 import React from 'react';
 import { getFamiliaBadgeClasses } from './FamiliasModal';
-import { resolveMediaUrl } from '../utils/api';
+import { resolveMediaUrl, safeExternalUrl } from '../utils/api';
 
 export function CategorySVG({ category }) {
-  switch (category) {
-    case 'Abrazaderas':
-      return (
-        <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
-          <path d="M 60 110 V 50 C 60 25, 140 25, 140 50 V 110" stroke="#601717" strokeWidth="11" strokeLinecap="round" />
-          <path d="M 60 110 V 50 C 60 25, 140 25, 140 50 V 110" stroke="#27272a" strokeWidth="3.5" strokeLinecap="round" />
-          <rect x="42" y="110" width="116" height="11" rx="3" fill="#a1a1aa" stroke="#27272a" strokeWidth="2" />
-          <text x="100" y="146" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
-            ABRAZADERA
-          </text>
-        </svg>
-      );
-    case 'Aisladores y Accesorios':
-      return (
-        <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
-          <path d="M 100 20 V 136" stroke="#52525b" strokeWidth="5" strokeLinecap="round" />
-          <path d="M 52 50 C 52 38, 148 38, 148 50 C 128 62, 72 62, 52 50 Z" fill="#9e2626" stroke="#4a1111" strokeWidth="2" />
-          <path d="M 58 76 C 58 64, 142 64, 142 76 C 124 88, 76 88, 58 76 Z" fill="#601717" stroke="#27272a" strokeWidth="2" />
-          <text x="100" y="150" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
-            AISLADOR
-          </text>
-        </svg>
-      );
-    case 'Fusibles, Seccionadores y Protección':
-      return (
-        <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
-          <path d="M 60 32 H 140" stroke="#71717a" strokeWidth="5" strokeLinecap="round" />
-          <path d="M 60 40 V 118" stroke="#9e2626" strokeWidth="7" strokeLinecap="round" />
-          <line x1="60" y1="40" x2="138" y2="118" stroke="#27272a" strokeWidth="9" strokeLinecap="round" />
-          <text x="100" y="148" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
-            PROTECCIÓN
-          </text>
-        </svg>
-      );
-    case 'Conectores y Terminales':
-      return (
-        <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
-          <circle cx="100" cy="72" r="18" fill="#601717" stroke="#27272a" strokeWidth="2" />
-          <circle cx="66" cy="72" r="16" fill="#9e2626" stroke="#27272a" strokeWidth="2" />
-          <circle cx="134" cy="72" r="16" fill="#9e2626" stroke="#27272a" strokeWidth="2" />
-          <text x="100" y="142" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
-            CONECTOR
-          </text>
-        </svg>
-      );
-    case 'Postes, Crucetas, Estructuras y Soportes':
-      return (
-        <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
-          <polygon points="92,140 108,140 103,20 97,20" fill="#a1a1aa" stroke="#27272a" strokeWidth="2" />
-          <rect x="42" y="42" width="116" height="10" rx="3" fill="#601717" stroke="#27272a" strokeWidth="2" />
-          <text x="100" y="152" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
-            ESTRUCTURA
-          </text>
-        </svg>
-      );
-    case 'Tornillería y Fijación':
-      return (
-        <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
-          <rect x="72" y="40" width="56" height="76" rx="8" fill="#71717a" stroke="#27272a" strokeWidth="2" />
-          <line x1="72" y1="62" x2="128" y2="62" stroke="#27272a" strokeWidth="2" />
-          <text x="100" y="146" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
-            FIJACIÓN
-          </text>
-        </svg>
-      );
-    case 'Tubos, Conduits y Ductos':
-      return (
-        <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
-          <rect x="42" y="58" width="116" height="38" rx="6" fill="#7a1d1d" stroke="#27272a" strokeWidth="2" />
-          <text x="100" y="146" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
-            CONDUIT
-          </text>
-        </svg>
-      );
-    default:
-      return (
-        <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
-          <rect x="52" y="44" width="96" height="68" rx="12" fill="#601717" stroke="#27272a" strokeWidth="2.5" />
-          <path d="M 103 58 L 91 79 H 101 L 97 98 L 111 75 H 101 L 103 58 Z" fill="#fde047" />
-          <text x="100" y="146" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
-            MATERIAL ELÉCTRICO
-          </text>
-        </svg>
-      );
+  const c = String(category || '').toUpperCase();
+
+  if (c.includes('AISLADOR') || c.includes('INSULATOR')) {
+    return (
+      <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
+        <path d="M 100 20 V 136" stroke="#52525b" strokeWidth="5" strokeLinecap="round" />
+        <path d="M 52 50 C 52 38, 148 38, 148 50 C 128 62, 72 62, 52 50 Z" fill="#9e2626" stroke="#4a1111" strokeWidth="2" />
+        <path d="M 58 76 C 58 64, 142 64, 142 76 C 124 88, 76 88, 58 76 Z" fill="#601717" stroke="#27272a" strokeWidth="2" />
+        <text x="100" y="150" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
+          AISLADOR
+        </text>
+      </svg>
+    );
   }
+  if (c.includes('HERRAJE') || c.includes('ABRAZADERA') || c.includes('POLELINE')) {
+    return (
+      <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
+        <path d="M 60 110 V 50 C 60 25, 140 25, 140 50 V 110" stroke="#601717" strokeWidth="11" strokeLinecap="round" />
+        <path d="M 60 110 V 50 C 60 25, 140 25, 140 50 V 110" stroke="#27272a" strokeWidth="3.5" strokeLinecap="round" />
+        <rect x="42" y="110" width="116" height="11" rx="3" fill="#a1a1aa" stroke="#27272a" strokeWidth="2" />
+        <text x="100" y="146" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
+          HERRAJE
+        </text>
+      </svg>
+    );
+  }
+  if (c.includes('FUSIBLE') || c.includes('CORTACORRIENTE') || c.includes('SECCIONADOR') || c.includes('CUTOUT') || c.includes('DISCONNECT')) {
+    return (
+      <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
+        <path d="M 60 32 H 140" stroke="#71717a" strokeWidth="5" strokeLinecap="round" />
+        <path d="M 60 40 V 118" stroke="#9e2626" strokeWidth="7" strokeLinecap="round" />
+        <line x1="60" y1="40" x2="138" y2="118" stroke="#27272a" strokeWidth="9" strokeLinecap="round" />
+        <text x="100" y="148" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
+          PROTECCIÓN
+        </text>
+      </svg>
+    );
+  }
+  if (c.includes('CONECTOR') || c.includes('PREMOLDEADO') || c.includes('LUG')) {
+    return (
+      <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
+        <circle cx="100" cy="72" r="18" fill="#601717" stroke="#27272a" strokeWidth="2" />
+        <circle cx="66" cy="72" r="16" fill="#9e2626" stroke="#27272a" strokeWidth="2" />
+        <circle cx="134" cy="72" r="16" fill="#9e2626" stroke="#27272a" strokeWidth="2" />
+        <text x="100" y="142" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
+          {c.includes('PREMOLDEADO') ? 'PREMOLDEADO' : 'CONECTOR'}
+        </text>
+      </svg>
+    );
+  }
+  if (c.includes('POSTE') || c.includes('POLE')) {
+    return (
+      <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
+        <polygon points="92,140 108,140 103,20 97,20" fill="#a1a1aa" stroke="#27272a" strokeWidth="2" />
+        <rect x="42" y="42" width="116" height="10" rx="3" fill="#601717" stroke="#27272a" strokeWidth="2" />
+        <text x="100" y="152" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
+          POSTE / ESTRUCTURA
+        </text>
+      </svg>
+    );
+  }
+  if (c.includes('BARRA') || c.includes('PLETINA') || c.includes('BUSBAR')) {
+    return (
+      <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
+        <rect x="34" y="64" width="132" height="22" rx="4" fill="#b45309" stroke="#27272a" strokeWidth="2.5" />
+        <circle cx="56" cy="75" r="4" fill="#fafafa" />
+        <circle cx="100" cy="75" r="4" fill="#fafafa" />
+        <circle cx="144" cy="75" r="4" fill="#fafafa" />
+        <text x="100" y="146" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
+          BARRA / PLETINA
+        </text>
+      </svg>
+    );
+  }
+  if (c.includes('CINTA') || c.includes('TAPE')) {
+    return (
+      <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
+        <circle cx="100" cy="74" r="34" fill="#27272a" stroke="#09090b" strokeWidth="2" />
+        <circle cx="100" cy="74" r="15" fill="#fafafa" stroke="#52525b" strokeWidth="2" />
+        <path d="M 100 108 H 152" stroke="#27272a" strokeWidth="6" strokeLinecap="round" />
+        <text x="100" y="146" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
+          CINTA AISLANTE
+        </text>
+      </svg>
+    );
+  }
+  if (c.includes('INTERRUPTOR') || c.includes('CONTACTOR') || c.includes('BREAKER')) {
+    return (
+      <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
+        <rect x="64" y="34" width="72" height="88" rx="8" fill="#52525b" stroke="#27272a" strokeWidth="2.5" />
+        <rect x="86" y="54" width="28" height="44" rx="4" fill="#18181b" />
+        <rect x="92" y="64" width="16" height="12" rx="2" fill="#9e2626" />
+        <text x="100" y="146" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
+          {c.includes('CONTACTOR') ? 'CONTACTOR' : 'INTERRUPTOR'}
+        </text>
+      </svg>
+    );
+  }
+  if (c.includes('PARARAYO') || c.includes('ARRESTER')) {
+    return (
+      <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
+        <path d="M 100 22 V 124" stroke="#52525b" strokeWidth="8" strokeLinecap="round" />
+        <rect x="76" y="42" width="48" height="10" rx="5" fill="#7c3aed" stroke="#27272a" strokeWidth="1.5" />
+        <rect x="76" y="62" width="48" height="10" rx="5" fill="#7c3aed" stroke="#27272a" strokeWidth="1.5" />
+        <rect x="76" y="82" width="48" height="10" rx="5" fill="#7c3aed" stroke="#27272a" strokeWidth="1.5" />
+        <text x="100" y="146" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
+          PARARAYOS
+        </text>
+      </svg>
+    );
+  }
+  if (c.includes('LUMINARIA') || c.includes('STREETLIGHT')) {
+    return (
+      <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
+        <path d="M 46 116 V 52 C 46 42, 60 40, 74 44 L 118 54" stroke="#52525b" strokeWidth="6" strokeLinecap="round" />
+        <rect x="108" y="46" width="48" height="18" rx="6" fill="#27272a" />
+        <ellipse cx="132" cy="68" rx="16" ry="6" fill="#fde047" />
+        <text x="100" y="146" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
+          LUMINARIA
+        </text>
+      </svg>
+    );
+  }
+  if (c.includes('HERRAMIENTA') || c.includes('EQUIPO') || c.includes('TOOL') || c.includes('FERRETERIA')) {
+    return (
+      <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
+        <rect x="72" y="40" width="56" height="76" rx="8" fill="#71717a" stroke="#27272a" strokeWidth="2" />
+        <line x1="72" y1="62" x2="128" y2="62" stroke="#27272a" strokeWidth="2" />
+        <text x="100" y="146" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
+          {c.includes('FERRETERIA') ? 'FERRETERÍA' : c.includes('EQUIPO') ? 'EQUIPO' : 'HERRAMIENTA'}
+        </text>
+      </svg>
+    );
+  }
+
+  return (
+    <svg className="w-full h-full p-5" viewBox="0 0 200 160" fill="none">
+      <rect x="52" y="44" width="96" height="68" rx="12" fill="#601717" stroke="#27272a" strokeWidth="2.5" />
+      <path d="M 103 58 L 91 79 H 101 L 97 98 L 111 75 H 101 L 103 58 Z" fill="#fde047" />
+      <text x="100" y="146" textAnchor="middle" fontSize="9" fill="#71717a" fontFamily="monospace" fontWeight="bold" letterSpacing="1">
+        MATERIAL ELÉCTRICO
+      </text>
+    </svg>
+  );
 }
 
 function getCategoryBadgeClass(category) {
@@ -353,9 +412,9 @@ export default function ProductCard({
             >
               {item.proveedor_nombre || 'Distribuidor Autorizado'}
             </span>
-            {item.proveedor_url && (
+            {safeExternalUrl(item.proveedor_url) && (
               <a
-                href={item.proveedor_url}
+                href={safeExternalUrl(item.proveedor_url)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-servimeta-700 hover:text-servimeta-900 shrink-0 no-print"
