@@ -79,7 +79,8 @@ function analyzeElectricalParameters(item) {
       : 'Intemperie / Redes Aéreas de Distribución';
 
   return {
-    codigoCatalogo: `MAT-${String(item?.id || 1).padStart(4, '0')}`,
+    codigoCatalogo:
+      item?.codigo_interno || `MAT-${String(item?.id || 1).padStart(4, '0')}`,
     materialBase,
     nivelTension,
     normaTecnica,
@@ -310,8 +311,18 @@ export default function DatasheetModal({
             <table style="margin-bottom:0;">
               <tr>
                 <th>Código Interno (ID BD)</th>
-                <td><strong>${tech.codigoCatalogo}</strong> (Registro #${item.id})</td>
+                <td><strong>${escapeHtmlAttr(tech.codigoCatalogo)}</strong> (Registro #${item.id})</td>
               </tr>
+              ${item.codigo_sap ? `
+              <tr>
+                <th>Código SAP</th>
+                <td><strong>${escapeHtmlAttr(item.codigo_sap)}</strong></td>
+              </tr>` : ''}
+              ${item.unidad_medida || item.unidad_medida_cn ? `
+              <tr>
+                <th>Unidad de Medida</th>
+                <td>${escapeHtmlAttr([item.unidad_medida, item.unidad_medida_cn].filter(Boolean).join(' / '))}</td>
+              </tr>` : ''}
               <tr>
                 <th>Familia Oficial</th>
                 <td>${item.category}</td>
@@ -353,9 +364,11 @@ export default function DatasheetModal({
           </div>
         </div>
 
-        <div class="section-title">1. Descripción Funcional y Aplicación en Redes Eléctricas</div>
+        <div class="section-title">1. Descripción Funcional y Aplicación (ES / EN / CN)</div>
         <div class="info-box">
-          ${item.description}
+          <p style="margin:0 0 8px 0;"><strong>[ES] Español:</strong> ${escapeHtmlAttr(item.description)}</p>
+          ${item.titulo_en || item.descripcion_en ? `<p style="margin:0 0 8px 0;"><strong>[EN] English:</strong> ${item.titulo_en ? `<em>${escapeHtmlAttr(item.titulo_en)}</em> — ` : ''}${escapeHtmlAttr(item.descripcion_en || '')}</p>` : ''}
+          ${item.titulo_cn || item.descripcion_cn ? `<p style="margin:0;"><strong>[CN] 中文:</strong> ${item.titulo_cn ? `<em>${escapeHtmlAttr(item.titulo_cn)}</em> — ` : ''}${escapeHtmlAttr(item.descripcion_cn || '')}</p>` : ''}
         </div>
 
         <div class="section-title">2. Desglose de Nomenclatura y Especificaciones Técnicas</div>
@@ -579,12 +592,32 @@ export default function DatasheetModal({
                   <tbody>
                     <tr>
                       <th className="py-2.5 px-3.5 text-left font-semibold text-zinc-500 bg-zinc-50/70 w-2/5">
-                        Código de Catálogo
+                        Código Interno
                       </th>
                       <td className="py-2.5 px-3.5 font-mono font-bold text-zinc-900">
                         {tech.codigoCatalogo} <span className="text-zinc-400 font-normal">(ID #{item.id})</span>
                       </td>
                     </tr>
+                    {item.codigo_sap && (
+                      <tr>
+                        <th className="py-2.5 px-3.5 text-left font-semibold text-zinc-500 bg-zinc-50/70">
+                          Código SAP
+                        </th>
+                        <td className="py-2.5 px-3.5 font-mono font-semibold text-zinc-800">
+                          {item.codigo_sap}
+                        </td>
+                      </tr>
+                    )}
+                    {(item.unidad_medida || item.unidad_medida_cn) && (
+                      <tr>
+                        <th className="py-2.5 px-3.5 text-left font-semibold text-zinc-500 bg-zinc-50/70">
+                          Unidad de Medida
+                        </th>
+                        <td className="py-2.5 px-3.5 font-mono font-semibold text-zinc-800">
+                          {[item.unidad_medida, item.unidad_medida_cn].filter(Boolean).join(' / ')}
+                        </td>
+                      </tr>
+                    )}
                     <tr>
                       <th className="py-2.5 px-3.5 text-left font-semibold text-zinc-500 bg-zinc-50/70">
                         Familia del Material
@@ -639,27 +672,71 @@ export default function DatasheetModal({
             </div>
           </div>
 
-          {/* Descripción y Significado de Nomenclatura */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-white p-4 rounded-2xl border border-zinc-200/80 shadow-card">
-              <h4 className="text-[11px] font-bold text-zinc-800 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                <i className="fa-solid fa-circle-info text-servimeta-700"></i>
-                <span>Descripción Funcional</span>
-              </h4>
-              <p className="text-xs text-zinc-600 leading-relaxed">
-                {item.description}
-              </p>
+          {/* Descripción Técnica Multilenguaje (ES / EN / CN) */}
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="bg-white p-4 rounded-2xl border border-zinc-200/80 shadow-card">
+                <h4 className="text-[11px] font-bold text-zinc-800 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                  <i className="fa-solid fa-circle-info text-servimeta-700"></i>
+                  <span>[ES] Descripción Técnica Detallada</span>
+                </h4>
+                <p className="text-xs text-zinc-600 leading-relaxed">
+                  {item.description}
+                </p>
+              </div>
+
+              <div className="bg-servimeta-50/50 p-4 rounded-2xl border border-servimeta-200/70 shadow-card">
+                <h4 className="text-[11px] font-bold text-servimeta-900 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                  <i className="fa-solid fa-tags text-servimeta-700"></i>
+                  <span>Especificaciones y Códigos</span>
+                </h4>
+                <p className="text-xs text-servimeta-950/90 leading-relaxed font-mono">
+                  {item.specs}
+                </p>
+              </div>
             </div>
 
-            <div className="bg-servimeta-50/50 p-4 rounded-2xl border border-servimeta-200/70 shadow-card">
-              <h4 className="text-[11px] font-bold text-servimeta-900 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                <i className="fa-solid fa-tags text-servimeta-700"></i>
-                <span>Desglose de Nomenclaturas y Siglas</span>
-              </h4>
-              <p className="text-xs text-servimeta-950/90 leading-relaxed">
-                {item.specs}
-              </p>
-            </div>
+            {(item.titulo_en || item.descripcion_en || item.titulo_cn || item.descripcion_cn) && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {(item.titulo_en || item.descripcion_en) && (
+                  <div className="bg-white p-4 rounded-2xl border border-indigo-200/80 shadow-card space-y-1.5">
+                    <h4 className="text-[11px] font-bold text-indigo-800 uppercase tracking-wider flex items-center gap-1.5">
+                      <i className="fa-solid fa-language text-indigo-600"></i>
+                      <span>[EN] English Specification</span>
+                    </h4>
+                    {item.titulo_en && (
+                      <p className="text-xs font-bold text-zinc-900">
+                        {item.titulo_en}
+                      </p>
+                    )}
+                    {item.descripcion_en && (
+                      <p className="text-xs text-zinc-600 leading-relaxed">
+                        {item.descripcion_en}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {(item.titulo_cn || item.descripcion_cn) && (
+                  <div className="bg-white p-4 rounded-2xl border border-amber-200/80 shadow-card space-y-1.5">
+                    <h4 className="text-[11px] font-bold text-amber-800 uppercase tracking-wider flex items-center gap-1.5">
+                      <i className="fa-solid fa-globe text-amber-600"></i>
+                      <span>[CN] 中文技术规格</span>
+                    </h4>
+                    {item.titulo_cn && (
+                      <p className="text-xs font-bold text-zinc-900">
+                        {item.titulo_cn}
+                      </p>
+                    )}
+                    {item.descripcion_cn && (
+                      <p className="text-xs text-zinc-600 leading-relaxed">
+                        {item.descripcion_cn}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Sección de Proveedor de Referencia */}

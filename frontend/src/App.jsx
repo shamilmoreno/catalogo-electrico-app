@@ -23,8 +23,8 @@ import {
   AUTH_TOKEN_KEY,
 } from './utils/api';
 
-const STORAGE_KEY = 'shamil_custom_catalog_images_613_v11';
-const REQ_STORAGE_KEY = 'shamil_active_requisicion_draft_v1';
+const STORAGE_KEY = 'servimeta_custom_catalog_images_v2';
+const REQ_STORAGE_KEY = 'servimeta_active_requisicion_draft_v2';
 const VIEW_MODE_KEY = 'servimeta_catalog_view_mode_v1';
 const SIDEBAR_COLLAPSED_KEY = 'servimeta_sidebar_collapsed_v1';
 const API_URL = `${API_BASE}/materiales`;
@@ -47,157 +47,48 @@ const DEMO_USER = {
 };
 
 const DEMO_FALLBACK_FAMILIAS = [
-  { id: 1, nombre: 'Abrazaderas', codigo: 'FAM-ABR', color_badge: 'blue', total_materiales: 2, descripcion: 'Abrazaderas metálicas utilizadas para fijar elementos, tubos, herrajes o crucetas a postes o estructuras.' },
-  { id: 2, nombre: 'Aisladores y Accesorios', codigo: 'FAM-AIS', color_badge: 'amber', total_materiales: 2, descripcion: 'Aisladores eléctricos de porcelana o poliméricos y accesorios diseñados para soporte mecánico y aislamiento dieléctrico.' },
-  { id: 3, nombre: 'Conectores y Terminales', codigo: 'FAM-CON', color_badge: 'emerald', total_materiales: 2, descripcion: 'Conectores y terminales eléctricos diseñados para asegurar la continuidad eléctrica y fijación entre conductores o equipos.' },
-  { id: 4, nombre: 'Fusibles, Seccionadores y Protección', codigo: 'FAM-PRO', color_badge: 'rose', total_materiales: 2, descripcion: 'Dispositivos de maniobra y protección contra sobrecorrientes o sobretensiones en redes de distribución eléctrica.' },
-  { id: 5, nombre: 'Cables, Conductores y Cintas', codigo: 'FAM-CAB', color_badge: 'stone', total_materiales: 2, descripcion: 'Conductores eléctricos desnudos o aislados y cintas para transporte de energía, empalmes y aislamiento.' },
-  { id: 6, nombre: 'Postes, Crucetas, Estructuras y Soportes', codigo: 'FAM-EST', color_badge: 'slate', total_materiales: 2, descripcion: 'Elementos estructurales de soporte para el tendido y montaje de herrajes, aisladores y equipos en líneas eléctricas.' },
+  { id: 1, nombre: 'AISLADORES / Insulators', codigo: 'FAM-AIS', color_badge: 'amber', total_materiales: 2, descripcion: 'Aisladores de porcelana, poliméricos y espigas para líneas aéreas y subestaciones de MT/AT.' },
+  { id: 2, nombre: 'CONECTORES / Connectors & Lugs', codigo: 'FAM-CON', color_badge: 'emerald', total_materiales: 1, descripcion: 'Conectores, terminales, grapas y empalmes para conductores de cobre y aluminio.' },
+  { id: 3, nombre: 'HERRAJES / Poleline Hardware & Fittings', codigo: 'FAM-HER', color_badge: 'blue', total_materiales: 1, descripcion: 'Abrazaderas, crucetas, pernos, retenidas y herrajes galvanizados para líneas aéreas.' },
 ];
 
 const DEMO_FALLBACK_MATERIALS = [
   {
     id: 1,
-    title: 'ABRAZADERA UNIVERSAL AG 3 A 3-1/2 3T',
-    category: 'Abrazaderas',
-    description: 'Abrazadera universal de acero galvanizado en caliente de 3 tornillos para sujeción de herrajes y crucetas en postes tubulares de distribución.',
-    specs: 'AG: Acero Galvanizado • Diámetro: 3" a 3-1/2" • 3T: 3 Tornillos de fijación • Norma CADAFE / CORPOELEC.',
+    codigo_sap: '600015 / 10063143',
+    codigo_interno: '001-AIS-001',
+    title: 'AISLADOR BASE PORCELANA 23,9KV TR-04',
+    category: 'AISLADORES / Insulators',
+    description: 'Aislador de pedestal / soporte rígido para subestación en porcelana de proceso húmedo esmaltada, clase ANSI TR-04, tensión nominal 23.9 kV, BIL 150 kV.',
+    specs: 'Código: 001-AIS-001 | SAP: 600015 / 10063143 | Unidad: pcs / 件/个',
+    titulo_en: 'Porcelain Base Station Post Insulator 23.9kV TR-04',
+    descripcion_en: 'Station post porcelain insulator, ANSI Class TR-04 / TR-205, nominal voltage 23.9 kV (max 25 kV), 150 kV BIL.',
+    titulo_cn: '电站支柱瓷绝缘子（ANSI TR-04 / TR-205 23.9kV-25kV 150kV BIL）',
+    descripcion_cn: '电站支柱瓷绝缘子，ANSI Class TR-04 / TR-205，标称电压23.9 kV（最高25 kV），冲击耐受150 kV BIL。',
+    unidad_medida: 'pcs',
+    unidad_medida_cn: '件/个',
     imagen_url: null,
+    dibujo_tecnico_url: null,
     datasheet_url: null,
-    proveedor_nombre: 'Herrajes Eléctricos C.A. / Industrias Galvanizadas',
-    precio_referencia: 14.5,
     en_stock: true,
   },
   {
     id: 2,
-    title: 'ABRAZADERA EN U AG CRUCETA HIERRO 3-1/2"',
-    category: 'Abrazaderas',
-    description: 'Abrazadera tipo U en acero galvanizado diseñada para fijación mecánica de crucetas de hierro en estructuras de media tensión.',
-    specs: 'AG: Acero Galvanizado ASTM A153 • Medida nominal: 3-1/2" • Incluye tuercas y arandelas de presión.',
+    codigo_sap: '14394 / 10149109',
+    codigo_interno: '001-AIS-002',
+    title: 'AISLADOR CARRETE PORCELANA 600V 53-2',
+    category: 'AISLADORES / Insulators',
+    description: 'Aislador tipo carrete en porcelana esmaltada marrón, clase ANSI 53-2, tensión nominal hasta 600 V / 1.2 kV.',
+    specs: 'Código: 001-AIS-002 | SAP: 14394 / 10149109 | Unidad: pcs / 件/个',
+    titulo_en: 'Porcelain Spool Insulator 600V 53-2',
+    descripcion_en: 'Spool porcelain insulator, ANSI Class 53-2, rated voltage 600 V / 1.2 kV class, brown glazed wet-process porcelain.',
+    titulo_cn: '低压蝶式瓷绝缘子（ANSI 53-2 600V/1.2kV级 棕釉）',
+    descripcion_cn: '蝶式/卷轴式瓷绝缘子，ANSI Class 53-2，额定电压600 V / 1.2 kV级。',
+    unidad_medida: 'pcs',
+    unidad_medida_cn: '件/个',
     imagen_url: null,
+    dibujo_tecnico_url: null,
     datasheet_url: null,
-    proveedor_nombre: 'Herrajes Eléctricos C.A. / Industrias Galvanizadas',
-    precio_referencia: 11.2,
-    en_stock: true,
-  },
-  {
-    id: 3,
-    title: 'AISLADOR ESPIGA PORCELANA 23.9KV 56-2',
-    category: 'Aisladores y Accesorios',
-    description: 'Aislador de espiga (pin) en porcelana electrotécnica vitrificada clase ANSI 56-2 para líneas aéreas de distribución de 24 kV.',
-    specs: 'Clase ANSI C29.6: 56-2 • Tensión nominal: 23.9 kV • Rosca de 1-3/8" • Acabado vidriado marrón/gris.',
-    imagen_url: null,
-    datasheet_url: null,
-    proveedor_nombre: 'Suministros de Media Tensión (Ref. Gamma / Hubbell)',
-    precio_referencia: 19.8,
-    en_stock: true,
-  },
-  {
-    id: 4,
-    title: 'AISLADOR SUSPENSION POLIMERICO 34.5KV AG',
-    category: 'Aisladores y Accesorios',
-    description: 'Aislador polimérico de suspensión e intemperie en caucho de silicona hidrofóbico para redes de media tensión 34.5 kV.',
-    specs: 'Tensión: 34.5 kV • Herrajes terminales en Acero Galvanizado (AG) • Alta resistencia a contaminación salina e industrial.',
-    imagen_url: null,
-    datasheet_url: null,
-    proveedor_nombre: 'Suministros de Media Tensión (Ref. Gamma / Hubbell)',
-    precio_referencia: 28.0,
-    en_stock: true,
-  },
-  {
-    id: 5,
-    title: 'CORTACORRIENTE PORCELANA 13.8KV 100A 280MM',
-    category: 'Fusibles, Seccionadores y Protección',
-    description: 'Cortacorriente fusible de expulsión monopolar en porcelana para protección de transformadores y ramales de distribución en 13.8 kV.',
-    specs: 'Tensión: 13.8 kV / 15 kV • Corriente nominal: 100 A • Línea de fuga: 280 mm • Norma ANSI C37.42.',
-    imagen_url: null,
-    datasheet_url: null,
-    proveedor_nombre: 'Equipos de Protección y Maniobra MT (Ref. S&C / ABB)',
-    precio_referencia: 64.0,
-    en_stock: true,
-  },
-  {
-    id: 6,
-    title: 'CORTACORRIENTE PORCELANA 34.5KV 100A 560MM',
-    category: 'Fusibles, Seccionadores y Protección',
-    description: 'Seccionador fusible tipo cortacorriente de intemperie para protección de redes de distribución primaria en 34.5 kV.',
-    specs: 'Tensión: 34.5 kV • Corriente nominal: 100 A • Distancia de fuga: 560 mm • Incluye herraje de montaje.',
-    imagen_url: null,
-    datasheet_url: null,
-    proveedor_nombre: 'Equipos de Protección y Maniobra MT (Ref. S&C / ABB)',
-    precio_referencia: 89.5,
-    en_stock: false,
-  },
-  {
-    id: 7,
-    title: 'CONECTOR BIMETALICO DOBLE PERNO 1/0 A 4/0 AWG',
-    category: 'Conectores y Terminales',
-    description: 'Conector de derivación bimetálico de doble perno para empalme seguro entre conductores de aluminio (ACSR) y cobre.',
-    specs: 'Rango de calibre: 1/0 AWG a 4/0 AWG • Cuerpo de aleación de aluminio y separador bimetálico • Norma ANSI C119.4.',
-    imagen_url: null,
-    datasheet_url: null,
-    proveedor_nombre: 'Distribuidora de Conectores Eléctricos (Ref. Burndy)',
-    precio_referencia: 8.75,
-    en_stock: true,
-  },
-  {
-    id: 8,
-    title: 'TERMINAL COMPRESION COBRE 250 MCM 2 HUECOS',
-    category: 'Conectores y Terminales',
-    description: 'Terminal eléctrico de compresión en cobre electrolítico estañado de barril largo con pala de dos perforaciones.',
-    specs: 'Calibre: 250 MCM (kcmil) • CU Estañado 99.9% • 2 Huecos NEMA • Norma UL 486A.',
-    imagen_url: null,
-    datasheet_url: null,
-    proveedor_nombre: 'Distribuidora de Conectores Eléctricos (Ref. Burndy)',
-    precio_referencia: 12.4,
-    en_stock: true,
-  },
-  {
-    id: 9,
-    title: 'CONDUCTOR ARVIDAL AAAC CALIBRE 4/0 AWG DESNUDO',
-    category: 'Cables, Conductores y Cintas',
-    description: 'Conductor eléctrico desnudo de aleación de aluminio 6201-T81 (Arvidal) para líneas aéreas de distribución primaria y secundaria.',
-    specs: 'Calibre: 4/0 AWG • Aleación AAAC 6201 • 7 Hilos • Norma COVENIN / ASTM B399.',
-    imagen_url: null,
-    datasheet_url: null,
-    proveedor_nombre: 'Conductores Eléctricos Nacionales (Ref. Elecon / Cabel)',
-    precio_referencia: 3.45,
-    en_stock: true,
-  },
-  {
-    id: 10,
-    title: 'CABLE COBRE AISLADO THHN/THWN-2 2/0 AWG 600V',
-    category: 'Cables, Conductores y Cintas',
-    description: 'Conductor de cobre blando cableado con aislamiento termoplástico de PVC y chaqueta protectora de nylon para baja tensión.',
-    specs: 'Calibre: 2/0 AWG • Tensión: 600 V • Temperatura de operación: 90 °C seco/húmedo.',
-    imagen_url: null,
-    datasheet_url: null,
-    proveedor_nombre: 'Conductores Eléctricos Nacionales (Ref. Elecon / Cabel)',
-    precio_referencia: 9.8,
-    en_stock: true,
-  },
-  {
-    id: 11,
-    title: 'CRUCETA HIERRO ANGULAR GALVANIZADO 2.40 MTS',
-    category: 'Postes, Crucetas, Estructuras y Soportes',
-    description: 'Cruceta estructural de perfil angular de acero galvanizado en caliente para soporte de aisladores en líneas de 13.8 kV y 34.5 kV.',
-    specs: 'Longitud: 2.40 m • Perfil L 75x75x6 mm • Galvanizado ASTM A123 • Perforaciones estándar CORPOELEC.',
-    imagen_url: null,
-    datasheet_url: null,
-    proveedor_nombre: 'Metalúrgica de Postes y Crucetas Eléctricas C.A.',
-    precio_referencia: 76.0,
-    en_stock: true,
-  },
-  {
-    id: 12,
-    title: 'ESPIGA AG LARGO P/AISLADOR 35KV ROSCA 34.93MM',
-    category: 'Postes, Crucetas, Estructuras y Soportes',
-    description: 'Espiga o pin de acero forjado y galvanizado en caliente con cabezal de plomo para montaje de aisladores de espiga en crucetas.',
-    specs: 'Tensión: 35 kV • Diámetro de rosca: 34.93 mm (1-3/8") • Vástago largo para cruceta.',
-    imagen_url: null,
-    datasheet_url: null,
-    proveedor_nombre: 'Metalúrgica de Postes y Crucetas Eléctricas C.A.',
-    precio_referencia: 15.6,
     en_stock: true,
   },
 ];
@@ -466,10 +357,18 @@ export default function App() {
         }
         return {
           id: item.id || idx + 1,
+          codigo_sap: item.codigo_sap || null,
+          codigo_interno: item.codigo_interno || null,
           title,
           category: item.categoria || item.c,
           description: item.descripcion || item.d,
           specs: item.especificaciones || item.s,
+          titulo_en: item.titulo_en || null,
+          descripcion_en: item.descripcion_en || null,
+          titulo_cn: item.titulo_cn || null,
+          descripcion_cn: item.descripcion_cn || null,
+          unidad_medida: item.unidad_medida || null,
+          unidad_medida_cn: item.unidad_medida_cn || null,
           imagen_url: item.imagen_url || null,
           dibujo_tecnico_url: item.dibujo_tecnico_url || null,
           datasheet_url: item.datasheet_url || null,
@@ -548,14 +447,18 @@ export default function App() {
     return { inStock, outOfStock, withPhoto, withoutPhoto, withPdf };
   }, [materialsData, customImages]);
 
-  // Filtrado por texto, categoría y estado + ordenamiento
+  // Filtrado por texto (ES / EN / CN / SAP / Código Interno), categoría y estado + ordenamiento
   const filteredData = useMemo(() => {
+    const searchRaw = (searchQuery || '').trim().toLowerCase();
     const searchClean = cleanQuery(searchQuery);
     const filtered = materialsData.filter((item) => {
-      const itemClean = cleanQuery(
-        `${item.id} ${item.title} ${item.category} ${item.description} ${item.specs} ${item.proveedor_nombre || ''}`
-      );
-      const matchesSearch = itemClean.includes(searchClean);
+      let matchesSearch = true;
+      if (searchRaw) {
+        const haystack = `${item.id} ${item.codigo_interno || ''} ${item.codigo_sap || ''} ${item.title || ''} ${item.titulo_en || ''} ${item.titulo_cn || ''} ${item.category || ''} ${item.description || ''} ${item.descripcion_en || ''} ${item.descripcion_cn || ''} ${item.specs || ''} ${item.proveedor_nombre || ''}`;
+        matchesSearch =
+          haystack.toLowerCase().includes(searchRaw) ||
+          (searchClean.length > 0 && cleanQuery(haystack).includes(searchClean));
+      }
       const matchesCategory =
         selectedCategory === 'ALL' || item.category === selectedCategory;
 
@@ -752,10 +655,18 @@ export default function App() {
       const created = data.material;
       const newItem = {
         id: created.id,
+        codigo_sap: created.codigo_sap || null,
+        codigo_interno: created.codigo_interno || null,
         title: created.titulo || created.t,
         category: created.categoria || created.c,
         description: created.descripcion || created.d,
         specs: created.especificaciones || created.s,
+        titulo_en: created.titulo_en || null,
+        descripcion_en: created.descripcion_en || null,
+        titulo_cn: created.titulo_cn || null,
+        descripcion_cn: created.descripcion_cn || null,
+        unidad_medida: created.unidad_medida || null,
+        unidad_medida_cn: created.unidad_medida_cn || null,
         imagen_url: created.imagen_url || null,
         dibujo_tecnico_url: created.dibujo_tecnico_url || null,
         datasheet_url: created.datasheet_url || null,
@@ -790,10 +701,18 @@ export default function App() {
       const updated = data.material;
       const updatedItem = {
         id: updated.id,
+        codigo_sap: updated.codigo_sap || null,
+        codigo_interno: updated.codigo_interno || null,
         title: updated.titulo || updated.t,
         category: updated.categoria || updated.c,
         description: updated.descripcion || updated.d,
         specs: updated.especificaciones || updated.s,
+        titulo_en: updated.titulo_en || null,
+        descripcion_en: updated.descripcion_en || null,
+        titulo_cn: updated.titulo_cn || null,
+        descripcion_cn: updated.descripcion_cn || null,
+        unidad_medida: updated.unidad_medida || null,
+        unidad_medida_cn: updated.unidad_medida_cn || null,
         imagen_url: updated.imagen_url || null,
         dibujo_tecnico_url: updated.dibujo_tecnico_url || null,
         datasheet_url: updated.datasheet_url || null,

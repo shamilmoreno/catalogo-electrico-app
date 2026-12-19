@@ -1,7 +1,7 @@
 {
   "name": "catalogo-electrico-backend",
   "version": "1.0.0",
-  "description": "API REST con PostgreSQL para el Catálogo Técnico de Materiales Eléctricos (613 ítems)",
+  "description": "API REST con PostgreSQL para el Catálogo Técnico Multilenguaje (ES-EN-CN) de Materiales Eléctricos",
   "main": "src/app.js",
   "scripts": {
     "start": "node src/app.js",

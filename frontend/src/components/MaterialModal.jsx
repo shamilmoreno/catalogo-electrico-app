@@ -2,57 +2,46 @@ import React, { useState, useEffect, useRef } from 'react';
 import { apiFetch, resolveMediaUrl, isPdfUrl } from '../utils/api';
 
 export const CATEGORIES = [
-  'Abrazaderas',
-  'Aisladores y Accesorios',
-  'Anclas, Guayas, Flejes y Herrajes de Línea',
-  'Cables, Conductores y Cintas',
-  'Conectores y Terminales',
-  'Fusibles, Seccionadores y Protección',
-  'Postes, Crucetas, Estructuras y Soportes',
-  'Sistemas de Puesta a Tierra y Equipos',
-  'Tapas, Tanquillas y Cajas',
-  'Tornillería y Fijación',
-  'Tubos, Conduits y Ductos',
+  'AISLADORES / Insulators',
+  'BARRAS Y PLETINAS / Busbars and Flat Bars',
+  'CINTAS / Tapes',
+  'CONECTORES / Connectors & Lugs',
+  'CONTACTORES / Contactors',
+  'CORTACORRIENTES / Dropout Fuse Cutouts',
+  'EQUIPOS / Equipment & Tools',
+  'FERRETERIA / Hardware & Fasteners',
+  'FUSIBLES / Fuses',
+  'HERRAJES / Poleline Hardware & Fittings',
+  'HERRAMIENTAS / Tools & Come-Along Clamps',
+  'INTERRUPTORES / Circuit Breakers & Switches',
+  'LUMINARIAS / Luminaires & Streetlights',
+  'PARARAYOS / Surge Arresters',
+  'POSTES / Poles',
+  'PREMOLDEADOS / Pre-molded Cable Accessories',
+  'SECCIONADORES / Disconnect Switches',
 ];
 
 const CATEGORY_DEFAULT_DESC = {
-  'Abrazaderas':
-    'Abrazadera metálica utilizada para fijar elementos, tubos o crucetas a postes o estructuras.',
-  'Aisladores y Accesorios':
-    'Aislador eléctrico o accesorio diseñado para dar soporte mecánico y aislamiento dieléctrico a conductores en redes de distribución.',
-  'Anclas, Guayas, Flejes y Herrajes de Línea':
-    'Herraje o elemento de retenida utilizado para el anclaje, tensado y sujeción mecánica de líneas aéreas.',
-  'Cables, Conductores y Cintas':
-    'Conductor eléctrico o cinta aislante para transporte de energía, empalmes y aislamiento en redes eléctricas.',
-  'Conectores y Terminales':
-    'Conector o terminal eléctrico diseñado para asegurar la continuidad eléctrica y fijación mecánica entre conductores o equipos.',
-  'Fusibles, Seccionadores y Protección':
-    'Dispositivo de maniobra y protección contra sobrecorrientes o sobretensiones en redes de distribución eléctrica.',
-  'Postes, Crucetas, Estructuras y Soportes':
-    'Elemento estructural de soporte para el tendido y montaje de herrajes, aisladores y equipos en líneas eléctricas.',
-  'Sistemas de Puesta a Tierra y Equipos':
-    'Componente para el sistema de puesta a tierra y disipación segura de corrientes de falla.',
-  'Tapas, Tanquillas y Cajas':
-    'Elemento de canalización subterránea o registro para alojamiento, inspección y protección de conexiones eléctricas.',
-  'Tornillería y Fijación':
-    'Elemento de tornillería y fijación mecánica para el ensamblaje seguro de estructuras y herrajes.',
-  'Tubos, Conduits y Ductos':
-    'Tubería o conducto eléctrico para la canalización y protección mecánica de conductores.',
+  'AISLADORES / Insulators': 'Aisladores de porcelana, poliméricos y espigas para líneas aéreas y subestaciones de MT/AT.',
+  'BARRAS Y PLETINAS / Busbars and Flat Bars': 'Barras, pletinas de cobre, varillas de puesta a tierra y barras para anclas.',
+  'CINTAS / Tapes': 'Cintas aislantes eléctricas, autofundentes, semiconductoras y de señalización.',
+  'CONECTORES / Connectors & Lugs': 'Conectores, terminales, grapas y empalmes para conductores de cobre y aluminio.',
+  'CONTACTORES / Contactors': 'Contactores electromagnéticos para control, maniobra y potencia industrial.',
+  'CORTACORRIENTES / Dropout Fuse Cutouts': 'Cortacorrientes / fusibles de expulsión para protección de redes de distribución.',
+  'EQUIPOS / Equipment & Tools': 'Equipos especializados de medición, maniobra y apoyo para redes eléctricas.',
+  'FERRETERIA / Hardware & Fasteners': 'Tornillería, fijación y ferretería general de uso eléctrico.',
+  'FUSIBLES / Fuses': 'Fusibles limitadores, tipo K/T y elementos de protección contra sobrecorriente.',
+  'HERRAJES / Poleline Hardware & Fittings': 'Abrazaderas, crucetas, pernos, retenidas y herrajes galvanizados para líneas aéreas.',
+  'HERRAMIENTAS / Tools & Come-Along Clamps': 'Herramientas de tendido, tensado, mordazas (come-along) y trabajo en línea.',
+  'INTERRUPTORES / Circuit Breakers & Switches': 'Interruptores termomagnéticos, breakers, switches y equipos de maniobra.',
+  'LUMINARIAS / Luminaires & Streetlights': 'Luminarias de alumbrado público, reflectores y accesorios de iluminación.',
+  'PARARAYOS / Surge Arresters': 'Pararrayos / descargadores de sobretensión para redes de distribución y subestaciones.',
+  'POSTES / Poles': 'Postes tubulares, metálicos y estructuras de soporte para redes aéreas.',
+  'PREMOLDEADOS / Pre-molded Cable Accessories': 'Terminales, empalmes, codos y accesorios premoldeados para cables de media tensión.',
+  'SECCIONADORES / Disconnect Switches': 'Seccionadores monopolares/tripolares de maniobra bajo carga o en vacío.',
 };
 
-const CATEGORY_DEFAULT_SUPPLIER = {
-  'Abrazaderas': 'Herrajes Eléctricos C.A. / Industrias Galvanizadas (Ref. Hubbell / Chance)',
-  'Aisladores y Accesorios': 'Suministros de Media Tensión (Ref. Gamma / Lapp Insulators / Hubbell)',
-  'Anclas, Guayas, Flejes y Herrajes de Línea': 'Ferretería de Líneas Eléctricas (Ref. PLP - Preformed Line Products)',
-  'Cables, Conductores y Cintas': 'Conductores Eléctricos Nacionales (Ref. Elecon / Cabel / 3M)',
-  'Conectores y Terminales': 'Distribuidora de Conectores Eléctricos (Ref. Burndy / Blackburn / Ilsco)',
-  'Fusibles, Seccionadores y Protección': 'Equipos de Protección y Maniobra MT (Ref. S&C / Cooper Power / ABB)',
-  'Postes, Crucetas, Estructuras y Soportes': 'Metalúrgica de Postes y Crucetas Eléctricas C.A.',
-  'Sistemas de Puesta a Tierra y Equipos': 'Sistemas de Puesta a Tierra y Pararrayos (Ref. Erico / Copperweld)',
-  'Tapas, Tanquillas y Cajas': 'Fundición y Prefabricados Eléctricos C.A.',
-  'Tornillería y Fijación': 'Tornillería Industrial Galvanizada y Bronce C.A.',
-  'Tubos, Conduits y Ductos': 'Tuberías y Canalizaciones Eléctricas (Ref. Conduit Aluminio / PVC)',
-};
+const CATEGORY_DEFAULT_SUPPLIER = {};
 
 function generateSpecsFromTitle(title) {
   const upper = (title || '').toUpperCase();
@@ -124,7 +113,15 @@ export default function MaterialModal({
     );
   };
 
+  const [codigoInterno, setCodigoInterno] = useState('');
+  const [codigoSap, setCodigoSap] = useState('');
+  const [unidadMedida, setUnidadMedida] = useState('');
+  const [unidadMedidaCn, setUnidadMedidaCn] = useState('');
   const [titulo, setTitulo] = useState('');
+  const [tituloEn, setTituloEn] = useState('');
+  const [descripcionEn, setDescripcionEn] = useState('');
+  const [tituloCn, setTituloCn] = useState('');
+  const [descripcionCn, setDescripcionCn] = useState('');
   const [categoria, setCategoria] = useState(CATEGORIES[0]);
   const [descripcion, setDescripcion] = useState('');
   const [especificaciones, setEspecificaciones] = useState('');
@@ -150,7 +147,15 @@ export default function MaterialModal({
       setFormError('');
       const defaultFam = familyList[0]?.nombre || CATEGORIES[0];
       if (mode === 'edit' && item) {
+        setCodigoInterno(item.codigo_interno || '');
+        setCodigoSap(item.codigo_sap || '');
+        setUnidadMedida(item.unidad_medida || '');
+        setUnidadMedidaCn(item.unidad_medida_cn || '');
         setTitulo(item.title || '');
+        setTituloEn(item.titulo_en || '');
+        setDescripcionEn(item.descripcion_en || '');
+        setTituloCn(item.titulo_cn || '');
+        setDescripcionCn(item.descripcion_cn || '');
         setCategoria(item.category || defaultFam);
         setDescripcion(item.description || '');
         setEspecificaciones(item.specs || '');
@@ -169,7 +174,15 @@ export default function MaterialModal({
         );
         setEnStock(item.en_stock ?? true);
       } else {
+        setCodigoInterno('');
+        setCodigoSap('');
+        setUnidadMedida('pcs');
+        setUnidadMedidaCn('件/个');
         setTitulo('');
+        setTituloEn('');
+        setDescripcionEn('');
+        setTituloCn('');
+        setDescripcionCn('');
         setCategoria(defaultFam);
         setDescripcion(getFamilyDefaultDesc(defaultFam));
         setEspecificaciones('');
@@ -274,7 +287,15 @@ export default function MaterialModal({
     try {
       await onSubmit({
         id: item?.id,
+        codigo_interno: codigoInterno.trim() || null,
+        codigo_sap: codigoSap.trim() || null,
+        unidad_medida: unidadMedida.trim() || null,
+        unidad_medida_cn: unidadMedidaCn.trim() || null,
         titulo: titulo.trim().toUpperCase(),
+        titulo_en: tituloEn.trim() || null,
+        descripcion_en: descripcionEn.trim() || null,
+        titulo_cn: tituloCn.trim() || null,
+        descripcion_cn: descripcionCn.trim() || null,
         categoria,
         descripcion:
           descripcion.trim() || getFamilyDefaultDesc(categoria),
@@ -449,6 +470,58 @@ export default function MaterialModal({
             />
           </div>
 
+          {/* Códigos e Identificadores */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                Código Interno
+              </label>
+              <input
+                type="text"
+                value={codigoInterno}
+                onChange={(e) => setCodigoInterno(e.target.value)}
+                placeholder="001-AIS-001"
+                className="w-full px-3 py-2 bg-zinc-50 focus:bg-white border border-zinc-200 rounded-xl text-xs font-mono focus:ring-2 focus:ring-servimeta-600/20 focus:border-servimeta-700 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                Código SAP
+              </label>
+              <input
+                type="text"
+                value={codigoSap}
+                onChange={(e) => setCodigoSap(e.target.value)}
+                placeholder="600015 / 10063143"
+                className="w-full px-3 py-2 bg-zinc-50 focus:bg-white border border-zinc-200 rounded-xl text-xs font-mono focus:ring-2 focus:ring-servimeta-600/20 focus:border-servimeta-700 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                Unidad (EN)
+              </label>
+              <input
+                type="text"
+                value={unidadMedida}
+                onChange={(e) => setUnidadMedida(e.target.value)}
+                placeholder="pcs / set / roll / m"
+                className="w-full px-3 py-2 bg-zinc-50 focus:bg-white border border-zinc-200 rounded-xl text-xs font-mono focus:ring-2 focus:ring-servimeta-600/20 focus:border-servimeta-700 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-zinc-700 mb-1">
+                Unidad (CN 中文)
+              </label>
+              <input
+                type="text"
+                value={unidadMedidaCn}
+                onChange={(e) => setUnidadMedidaCn(e.target.value)}
+                placeholder="件/个"
+                className="w-full px-3 py-2 bg-zinc-50 focus:bg-white border border-zinc-200 rounded-xl text-xs focus:ring-2 focus:ring-servimeta-600/20 focus:border-servimeta-700 focus:outline-none"
+              />
+            </div>
+          </div>
+
           <div>
             <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
               Significado de Nomenclaturas / Especificaciones Técnicas
@@ -457,9 +530,54 @@ export default function MaterialModal({
               rows={2}
               value={especificaciones}
               onChange={(e) => setEspecificaciones(e.target.value)}
-              placeholder="Ej. AG: Acero Galvanizado | 3T: 3 Tornillos..."
+              placeholder="Ej. Código: 001-AIS-001 | SAP: 600015 | Unidad: pcs / 件/个"
               className="w-full px-3.5 py-2.5 bg-zinc-50 focus:bg-white border border-zinc-200 rounded-xl text-xs focus:ring-2 focus:ring-servimeta-600/20 focus:border-servimeta-700 focus:outline-none transition"
             />
+          </div>
+
+          {/* Traducciones Técnicas EN / CN */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-indigo-50/40 p-3.5 rounded-2xl border border-indigo-200/70">
+            <div className="space-y-2">
+              <div className="text-[11px] font-bold text-indigo-900 uppercase tracking-wider flex items-center gap-1.5">
+                <i className="fa-solid fa-language text-indigo-600"></i>
+                <span>[EN] English Description</span>
+              </div>
+              <input
+                type="text"
+                value={tituloEn}
+                onChange={(e) => setTituloEn(e.target.value)}
+                placeholder="Brief technical description (EN)"
+                className="w-full px-3 py-2 bg-white border border-indigo-200/80 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 focus:outline-none"
+              />
+              <textarea
+                rows={2}
+                value={descripcionEn}
+                onChange={(e) => setDescripcionEn(e.target.value)}
+                placeholder="Detailed technical specification (EN)"
+                className="w-full px-3 py-2 bg-white border border-indigo-200/80 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 focus:outline-none"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <div className="text-[11px] font-bold text-amber-900 uppercase tracking-wider flex items-center gap-1.5">
+                <i className="fa-solid fa-globe text-amber-600"></i>
+                <span>[CN] 中文技术规格</span>
+              </div>
+              <input
+                type="text"
+                value={tituloCn}
+                onChange={(e) => setTituloCn(e.target.value)}
+                placeholder="技术简要说明 (CN)"
+                className="w-full px-3 py-2 bg-white border border-amber-200/80 rounded-xl text-xs focus:ring-2 focus:ring-amber-500/20 focus:border-amber-600 focus:outline-none"
+              />
+              <textarea
+                rows={2}
+                value={descripcionCn}
+                onChange={(e) => setDescripcionCn(e.target.value)}
+                placeholder="详细技术规格 (CN)"
+                className="w-full px-3 py-2 bg-white border border-amber-200/80 rounded-xl text-xs focus:ring-2 focus:ring-amber-500/20 focus:border-amber-600 focus:outline-none"
+              />
+            </div>
           </div>
 
           {/* Parámetros de Ingeniería Opcionales */}

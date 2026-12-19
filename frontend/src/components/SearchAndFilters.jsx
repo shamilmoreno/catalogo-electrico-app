@@ -1,17 +1,23 @@
 import React from 'react';
 
 const DEFAULT_FAMILIAS = [
-  'Abrazaderas',
-  'Aisladores y Accesorios',
-  'Anclas, Guayas, Flejes y Herrajes de Línea',
-  'Cables, Conductores y Cintas',
-  'Conectores y Terminales',
-  'Fusibles, Seccionadores y Protección',
-  'Postes, Crucetas, Estructuras y Soportes',
-  'Sistemas de Puesta a Tierra y Equipos',
-  'Tapas, Tanquillas y Cajas',
-  'Tornillería y Fijación',
-  'Tubos, Conduits y Ductos',
+  'AISLADORES / Insulators',
+  'BARRAS Y PLETINAS / Busbars and Flat Bars',
+  'CINTAS / Tapes',
+  'CONECTORES / Connectors & Lugs',
+  'CONTACTORES / Contactors',
+  'CORTACORRIENTES / Dropout Fuse Cutouts',
+  'EQUIPOS / Equipment & Tools',
+  'FERRETERIA / Hardware & Fasteners',
+  'FUSIBLES / Fuses',
+  'HERRAJES / Poleline Hardware & Fittings',
+  'HERRAMIENTAS / Tools & Come-Along Clamps',
+  'INTERRUPTORES / Circuit Breakers & Switches',
+  'LUMINARIAS / Luminaires & Streetlights',
+  'PARARAYOS / Surge Arresters',
+  'POSTES / Poles',
+  'PREMOLDEADOS / Pre-molded Cable Accessories',
+  'SECCIONADORES / Disconnect Switches',
 ];
 
 export default function SearchAndFilters({
@@ -27,7 +33,7 @@ export default function SearchAndFilters({
   onViewModeChange,
   itemsPerPage,
   onLimitChange,
-  totalItemsCount = 613,
+  totalItemsCount = 0,
   filterCounts = {},
   familias = [],
   onOpenFamiliasModal,

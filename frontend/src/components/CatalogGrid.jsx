@@ -88,9 +88,17 @@ export default function CatalogGrid({
                     }`}
                   >
                     <td className="py-3 px-4 align-top whitespace-nowrap">
-                      <span className="inline-block font-mono text-[11px] font-bold text-zinc-600 bg-zinc-100 px-2 py-0.5 rounded-md tabular-nums">
-                        #{item.id}
+                      <span
+                        className="inline-block font-mono text-[11px] font-bold text-zinc-700 bg-zinc-100 px-2 py-0.5 rounded-md tabular-nums"
+                        title={`ID interno BD #${item.id}`}
+                      >
+                        {item.codigo_interno || `#${item.id}`}
                       </span>
+                      {item.codigo_sap && (
+                        <div className="text-[9.5px] font-mono text-zinc-400 mt-1">
+                          SAP: {item.codigo_sap}
+                        </div>
+                      )}
                     </td>
 
                     <td className="py-3 px-3">
@@ -137,8 +145,15 @@ export default function CatalogGrid({
                             )}
                           </div>
                           <p className="text-[11px] text-zinc-500 line-clamp-1 mt-0.5">
-                            {item.specs || item.description}
+                            {item.titulo_en
+                              ? `EN: ${item.titulo_en}`
+                              : item.specs || item.description}
                           </p>
+                          {item.titulo_cn && (
+                            <p className="text-[10.5px] text-zinc-400 line-clamp-1">
+                              CN: {item.titulo_cn}
+                            </p>
+                          )}
                           {item.proveedor_nombre && (
                             <p className="text-[10px] text-zinc-400 mt-0.5 truncate">
                               <i className="fa-solid fa-store text-amber-500 mr-1"></i>

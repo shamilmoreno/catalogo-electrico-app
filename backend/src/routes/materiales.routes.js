@@ -16,10 +16,18 @@ router.get('/', async (req, res) => {
     const query = `
       SELECT
         id,
+        codigo_sap,
+        codigo_interno,
         titulo,
         categoria,
         descripcion,
         especificaciones,
+        titulo_en,
+        descripcion_en,
+        titulo_cn,
+        descripcion_cn,
+        unidad_medida,
+        unidad_medida_cn,
         titulo AS t,
         categoria AS c,
         descripcion AS d,
@@ -54,10 +62,18 @@ router.get('/', async (req, res) => {
 // POST /api/materiales - Crear nuevo material
 router.post('/', requirePerm('puede_crear'), async (req, res) => {
   const {
+    codigo_sap,
+    codigo_interno,
     titulo,
     categoria,
     descripcion,
     especificaciones,
+    titulo_en,
+    descripcion_en,
+    titulo_cn,
+    descripcion_cn,
+    unidad_medida,
+    unidad_medida_cn,
     imagen_url,
     dibujo_tecnico_url,
     datasheet_url,
@@ -78,6 +94,19 @@ router.post('/', requirePerm('puede_crear'), async (req, res) => {
   }
 
   try {
+    const cleanSap = codigo_sap && codigo_sap.trim() !== '' ? codigo_sap.trim() : null;
+    const cleanCodigo =
+      codigo_interno && codigo_interno.trim() !== '' ? codigo_interno.trim() : null;
+    const cleanTitleEn = titulo_en && titulo_en.trim() !== '' ? titulo_en.trim() : null;
+    const cleanDescEn =
+      descripcion_en && descripcion_en.trim() !== '' ? descripcion_en.trim() : null;
+    const cleanTitleCn = titulo_cn && titulo_cn.trim() !== '' ? titulo_cn.trim() : null;
+    const cleanDescCn =
+      descripcion_cn && descripcion_cn.trim() !== '' ? descripcion_cn.trim() : null;
+    const cleanUnidad =
+      unidad_medida && unidad_medida.trim() !== '' ? unidad_medida.trim() : null;
+    const cleanUnidadCn =
+      unidad_medida_cn && unidad_medida_cn.trim() !== '' ? unidad_medida_cn.trim() : null;
     const cleanImg = imagen_url && imagen_url.trim() !== '' ? imagen_url.trim() : null;
     const cleanDrawing =
       dibujo_tecnico_url && dibujo_tecnico_url.trim() !== ''
@@ -96,18 +125,37 @@ router.post('/', requirePerm('puede_crear'), async (req, res) => {
     const cleanSpecs =
       especificaciones && especificaciones.trim() !== ''
         ? especificaciones.trim()
-        : 'Detalles técnicos específicos de dimensiones, diámetros, calibres y tolerancias indicados en la descripción para su correcta aplicación.';
+        : [
+            cleanCodigo ? `Código: ${cleanCodigo}` : null,
+            cleanSap ? `SAP: ${cleanSap}` : null,
+            cleanUnidad || cleanUnidadCn
+              ? `Unidad: ${[cleanUnidad, cleanUnidadCn].filter(Boolean).join(' / ')}`
+              : null,
+          ]
+            .filter(Boolean)
+            .join(' | ') || 'Especificaciones técnicas según ficha ES/EN/CN.';
 
     const result = await pool.query(
       `INSERT INTO materiales
-         (titulo, categoria, descripcion, especificaciones, imagen_url, dibujo_tecnico_url, datasheet_url, norma_tecnica, nivel_tension, material_base, proveedor_nombre, proveedor_contacto, proveedor_url, precio_referencia, en_stock)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+         (codigo_sap, codigo_interno, titulo, categoria, descripcion, especificaciones,
+          titulo_en, descripcion_en, titulo_cn, descripcion_cn, unidad_medida, unidad_medida_cn,
+          imagen_url, dibujo_tecnico_url, datasheet_url, norma_tecnica, nivel_tension, material_base,
+          proveedor_nombre, proveedor_contacto, proveedor_url, precio_referencia, en_stock)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)
        RETURNING
          id,
+         codigo_sap,
+         codigo_interno,
          titulo,
          categoria,
          descripcion,
          especificaciones,
+         titulo_en,
+         descripcion_en,
+         titulo_cn,
+         descripcion_cn,
+         unidad_medida,
+         unidad_medida_cn,
          titulo AS t,
          categoria AS c,
          descripcion AS d,
@@ -126,17 +174,25 @@ router.post('/', requirePerm('puede_crear'), async (req, res) => {
          created_at,
          updated_at`,
       [
+        cleanSap,
+        cleanCodigo,
         titulo.trim().toUpperCase(),
         categoria.trim(),
         cleanDesc,
         cleanSpecs,
+        cleanTitleEn,
+        cleanDescEn,
+        cleanTitleCn,
+        cleanDescCn,
+        cleanUnidad,
+        cleanUnidadCn,
         cleanImg,
         cleanDrawing,
         cleanPdf,
         norma_tecnica || null,
         nivel_tension || null,
         material_base || null,
-        proveedor_nombre ? proveedor_nombre.trim() : 'Distribuidor Autorizado de Materiales Eléctricos',
+        proveedor_nombre ? proveedor_nombre.trim() : null,
         proveedor_contacto ? proveedor_contacto.trim() : null,
         cleanProvUrl,
         cleanPrecio,
@@ -161,10 +217,18 @@ router.post('/', requirePerm('puede_crear'), async (req, res) => {
 router.put('/:id', requirePerm('puede_editar'), async (req, res) => {
   const { id } = req.params;
   const {
+    codigo_sap,
+    codigo_interno,
     titulo,
     categoria,
     descripcion,
     especificaciones,
+    titulo_en,
+    descripcion_en,
+    titulo_cn,
+    descripcion_cn,
+    unidad_medida,
+    unidad_medida_cn,
     imagen_url,
     dibujo_tecnico_url,
     datasheet_url,
@@ -186,11 +250,30 @@ router.put('/:id', requirePerm('puede_editar'), async (req, res) => {
 
   try {
     const prevRes = await pool.query(
-      'SELECT imagen_url, dibujo_tecnico_url FROM materiales WHERE id = $1',
+      `SELECT codigo_sap, codigo_interno, titulo_en, descripcion_en, titulo_cn, descripcion_cn,
+              unidad_medida, unidad_medida_cn, imagen_url, dibujo_tecnico_url
+       FROM materiales WHERE id = $1`,
       [id]
     );
-    const oldImgUrl = prevRes.rows[0]?.imagen_url;
-    const oldDrawingUrl = prevRes.rows[0]?.dibujo_tecnico_url;
+    const prev = prevRes.rows[0] || {};
+    const oldImgUrl = prev.imagen_url;
+    const oldDrawingUrl = prev.dibujo_tecnico_url;
+
+    const pickField = (key, val) =>
+      Object.prototype.hasOwnProperty.call(req.body, key)
+        ? val && String(val).trim() !== ''
+          ? String(val).trim()
+          : null
+        : prev[key] ?? null;
+
+    const cleanSap = pickField('codigo_sap', codigo_sap);
+    const cleanCodigo = pickField('codigo_interno', codigo_interno);
+    const cleanTitleEn = pickField('titulo_en', titulo_en);
+    const cleanDescEn = pickField('descripcion_en', descripcion_en);
+    const cleanTitleCn = pickField('titulo_cn', titulo_cn);
+    const cleanDescCn = pickField('descripcion_cn', descripcion_cn);
+    const cleanUnidad = pickField('unidad_medida', unidad_medida);
+    const cleanUnidadCn = pickField('unidad_medida_cn', unidad_medida_cn);
 
     const cleanImg = imagen_url && imagen_url.trim() !== '' ? imagen_url.trim() : null;
     const hasDrawingField = Object.prototype.hasOwnProperty.call(
@@ -212,29 +295,45 @@ router.put('/:id', requirePerm('puede_editar'), async (req, res) => {
     const result = await pool.query(
       `UPDATE materiales
        SET
-         titulo = $1,
-         categoria = $2,
-         descripcion = $3,
-         especificaciones = $4,
-         imagen_url = $5,
-         dibujo_tecnico_url = $6,
-         datasheet_url = COALESCE($7, datasheet_url),
-         norma_tecnica = COALESCE($8, norma_tecnica),
-         nivel_tension = COALESCE($9, nivel_tension),
-         material_base = COALESCE($10, material_base),
-         proveedor_nombre = $11,
-         proveedor_contacto = $12,
-         proveedor_url = $13,
-         precio_referencia = $14,
-         en_stock = $15,
+         codigo_sap = $1,
+         codigo_interno = $2,
+         titulo = $3,
+         categoria = $4,
+         descripcion = $5,
+         especificaciones = $6,
+         titulo_en = $7,
+         descripcion_en = $8,
+         titulo_cn = $9,
+         descripcion_cn = $10,
+         unidad_medida = $11,
+         unidad_medida_cn = $12,
+         imagen_url = $13,
+         dibujo_tecnico_url = $14,
+         datasheet_url = COALESCE($15, datasheet_url),
+         norma_tecnica = COALESCE($16, norma_tecnica),
+         nivel_tension = COALESCE($17, nivel_tension),
+         material_base = COALESCE($18, material_base),
+         proveedor_nombre = $19,
+         proveedor_contacto = $20,
+         proveedor_url = $21,
+         precio_referencia = $22,
+         en_stock = $23,
          updated_at = CURRENT_TIMESTAMP
-       WHERE id = $16
+       WHERE id = $24
        RETURNING
          id,
+         codigo_sap,
+         codigo_interno,
          titulo,
          categoria,
          descripcion,
          especificaciones,
+         titulo_en,
+         descripcion_en,
+         titulo_cn,
+         descripcion_cn,
+         unidad_medida,
+         unidad_medida_cn,
          titulo AS t,
          categoria AS c,
          descripcion AS d,
@@ -252,10 +351,18 @@ router.put('/:id', requirePerm('puede_editar'), async (req, res) => {
          en_stock,
          updated_at`,
       [
+        cleanSap,
+        cleanCodigo,
         titulo.trim().toUpperCase(),
         categoria.trim(),
         (descripcion || '').trim(),
         (especificaciones || '').trim(),
+        cleanTitleEn,
+        cleanDescEn,
+        cleanTitleCn,
+        cleanDescCn,
+        cleanUnidad,
+        cleanUnidadCn,
         cleanImg,
         cleanDrawing,
         cleanPdf,

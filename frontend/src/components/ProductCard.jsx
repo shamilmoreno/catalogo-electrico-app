@@ -157,9 +157,12 @@ export default function ProductCard({
       {/* Área Visual / Media */}
       <div className="h-44 bg-gradient-to-b from-zinc-50 to-zinc-100/70 bg-tech-dots-light border-b border-zinc-100 relative overflow-hidden flex items-center justify-center">
         {/* Badges Superiores */}
-        <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5">
-          <span className="bg-zinc-950/85 backdrop-blur-sm text-white text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md shadow-xs tabular-nums">
-            #{item.id}
+        <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 flex-wrap max-w-[80%]">
+          <span
+            className="bg-zinc-950/85 backdrop-blur-sm text-white text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md shadow-xs tabular-nums"
+            title={item.codigo_sap ? `ID #${item.id} • SAP: ${item.codigo_sap}` : `ID #${item.id}`}
+          >
+            {item.codigo_interno || `#${item.id}`}
           </span>
           {item.dibujo_tecnico_url && (
             <span
@@ -282,13 +285,31 @@ export default function ProductCard({
         </div>
 
         {/* Título */}
-        <h3
-          onClick={() => onOpenDatasheet(item)}
-          className="font-display text-[13px] font-bold text-zinc-900 hover:text-servimeta-700 cursor-pointer leading-snug line-clamp-2 transition-colors"
-          title={item.title}
-        >
-          {item.title}
-        </h3>
+        <div className="space-y-0.5">
+          <h3
+            onClick={() => onOpenDatasheet(item)}
+            className="font-display text-[13px] font-bold text-zinc-900 hover:text-servimeta-700 cursor-pointer leading-snug line-clamp-2 transition-colors"
+            title={item.title}
+          >
+            {item.title}
+          </h3>
+          {item.titulo_en && (
+            <p
+              className="text-[10.5px] font-medium text-indigo-700/90 line-clamp-1"
+              title={`[EN] ${item.titulo_en}`}
+            >
+              EN: {item.titulo_en}
+            </p>
+          )}
+          {item.titulo_cn && (
+            <p
+              className="text-[10.5px] font-medium text-zinc-500 line-clamp-1"
+              title={`[CN] ${item.titulo_cn}`}
+            >
+              CN: {item.titulo_cn}
+            </p>
+          )}
+        </div>
 
         {/* Descripción limpia sin caja pesada */}
         <p
@@ -298,16 +319,25 @@ export default function ProductCard({
           {item.description}
         </p>
 
-        {/* Especificaciones técnicas compactas */}
+        {/* Identificadores / Unidad compactos */}
         <div
           className="bg-zinc-50/90 border border-zinc-200/60 rounded-xl px-2.5 py-2 text-[11px] text-zinc-700 leading-snug"
           title={item.specs}
         >
-          <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-servimeta-800 mb-0.5">
-            <i className="fa-solid fa-sliders text-[9px]"></i>
-            <span>Especificaciones</span>
+          <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-servimeta-800 mb-0.5">
+            <span className="flex items-center gap-1.5">
+              <i className="fa-solid fa-barcode text-[9px]"></i>
+              <span>Especificaciones</span>
+            </span>
+            {(item.unidad_medida || item.unidad_medida_cn) && (
+              <span className="font-mono text-[9.5px] text-zinc-600 bg-white border border-zinc-200 px-1.5 py-0.2 rounded normal-case">
+                {[item.unidad_medida, item.unidad_medida_cn].filter(Boolean).join(' / ')}
+              </span>
+            )}
           </div>
-          <p className="line-clamp-2 text-zinc-600">{item.specs}</p>
+          <p className="line-clamp-2 text-zinc-600 font-mono text-[10.5px]">
+            {item.specs}
+          </p>
         </div>
 
         {/* Proveedor + Precio Referencia alineado al fondo del cuerpo */}

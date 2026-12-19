@@ -47,6 +47,13 @@ const NIVELES_TENSION = [
 ];
 
 export function inferDefaultUnit(item) {
+  const u = (item?.unidad_medida || '').trim().toLowerCase();
+  if (u === 'm' || u === 'mts' || u === 'metro' || u === 'metros') return 'MTS';
+  if (u === 'roll' || u === 'rollo') return 'ROLLO';
+  if (u === 'set' || u === 'jgo' || u === 'juego') return 'JGO';
+  if (u === 'kit') return 'KIT';
+  if (u === 'kg') return 'KG';
+  if (u === 'pcs' || u === 'pc' || u === 'pza') return 'PZA';
   const t = (item?.title || '').toUpperCase();
   if (/CABLE|ALAMBRE|CONDUCTOR|GUAYA|FLEJE/.test(t)) return 'MTS';
   if (/CINTA/.test(t)) return 'ROLLO';

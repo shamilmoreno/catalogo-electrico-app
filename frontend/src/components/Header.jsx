@@ -1,8 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 
 export default function Header({
-  totalCount = 613,
-  familiasCount = 11,
+  totalCount = 0,
+  familiasCount = 17,
   reqCount = 0,
   currentUser,
   onLogout,
