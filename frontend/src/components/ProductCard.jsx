@@ -150,30 +150,21 @@ export function CategorySVG({ category }) {
 }
 
 function getCategoryBadgeClass(category) {
-  switch (category) {
-    case 'Abrazaderas':
-      return 'bg-servimeta-50 text-servimeta-800 border-servimeta-200/80';
-    case 'Aisladores y Accesorios':
-      return 'bg-amber-50 text-amber-800 border-amber-200/80';
-    case 'Conectores y Terminales':
-      return 'bg-emerald-50 text-emerald-800 border-emerald-200/80';
-    case 'Fusibles, Seccionadores y Protección':
-      return 'bg-rose-50 text-rose-800 border-rose-200/80';
-    case 'Anclas, Guayas, Flejes y Herrajes de Línea':
-      return 'bg-zinc-100 text-zinc-800 border-zinc-200/90';
-    case 'Postes, Crucetas, Estructuras y Soportes':
-      return 'bg-slate-100 text-slate-800 border-slate-200/90';
-    case 'Tapas, Tanquillas y Cajas':
-      return 'bg-orange-50 text-orange-800 border-orange-200/80';
-    case 'Tornillería y Fijación':
-      return 'bg-stone-100 text-stone-800 border-stone-200/90';
-    case 'Tubos, Conduits y Ductos':
-      return 'bg-teal-50 text-teal-800 border-teal-200/80';
-    case 'Cables, Conductores y Cintas':
-      return 'bg-stone-50 text-stone-700 border-stone-200/80';
-    default:
-      return 'bg-servimeta-50 text-servimeta-800 border-servimeta-200/80';
-  }
+  const c = String(category || '').toUpperCase();
+  if (c.includes('AISLADOR')) return 'bg-amber-50 text-amber-800 border-amber-200/80';
+  if (c.includes('BARRA') || c.includes('PLETINA')) return 'bg-orange-50 text-orange-800 border-orange-200/80';
+  if (c.includes('CINTA')) return 'bg-stone-50 text-stone-700 border-stone-200/80';
+  if (c.includes('CONECTOR')) return 'bg-emerald-50 text-emerald-800 border-emerald-200/80';
+  if (c.includes('CONTACTOR')) return 'bg-indigo-50 text-indigo-800 border-indigo-200/80';
+  if (c.includes('CORTACORRIENTE') || c.includes('FUSIBLE')) return 'bg-rose-50 text-rose-800 border-rose-200/80';
+  if (c.includes('EQUIPO') || c.includes('PARARAYO')) return 'bg-violet-50 text-violet-800 border-violet-200/80';
+  if (c.includes('FERRETERIA') || c.includes('POSTE')) return 'bg-slate-100 text-slate-800 border-slate-200/90';
+  if (c.includes('HERRAMIENTA') || c.includes('SECCIONADOR')) return 'bg-cyan-50 text-cyan-800 border-cyan-200/80';
+  if (c.includes('HERRAJE')) return 'bg-blue-50 text-blue-800 border-blue-200/80';
+  if (c.includes('INTERRUPTOR')) return 'bg-teal-50 text-teal-800 border-teal-200/80';
+  if (c.includes('LUMINARIA')) return 'bg-amber-50 text-amber-800 border-amber-200/80';
+  if (c.includes('PREMOLDEADO')) return 'bg-sky-50 text-sky-800 border-sky-200/80';
+  return 'bg-servimeta-50 text-servimeta-800 border-servimeta-200/80';
 }
 
 export default function ProductCard({

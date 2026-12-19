@@ -97,6 +97,35 @@ function cleanQuery(str) {
   return (str || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
+function mapMaterial(item, idx = 0) {
+  return {
+    id: item.id || idx + 1,
+    codigo_sap: item.codigo_sap || null,
+    codigo_interno: item.codigo_interno || null,
+    title: item.titulo || '',
+    category: item.categoria || '',
+    description: item.descripcion || '',
+    specs: item.especificaciones || '',
+    titulo_en: item.titulo_en || null,
+    descripcion_en: item.descripcion_en || null,
+    titulo_cn: item.titulo_cn || null,
+    descripcion_cn: item.descripcion_cn || null,
+    unidad_medida: item.unidad_medida || null,
+    unidad_medida_cn: item.unidad_medida_cn || null,
+    imagen_url: item.imagen_url || null,
+    dibujo_tecnico_url: item.dibujo_tecnico_url || null,
+    datasheet_url: item.datasheet_url || null,
+    norma_tecnica: item.norma_tecnica || null,
+    nivel_tension: item.nivel_tension || null,
+    material_base: item.material_base || null,
+    proveedor_nombre: item.proveedor_nombre || null,
+    proveedor_contacto: item.proveedor_contacto || null,
+    proveedor_url: item.proveedor_url || null,
+    precio_referencia: item.precio_referencia ?? null,
+    en_stock: item.en_stock ?? true,
+  };
+}
+
 export default function App() {
   // Estado de Autenticación y Rol / Permisos del Usuario
   const [currentUser, setCurrentUser] = useState(() => {
@@ -350,36 +379,11 @@ export default function App() {
 
       const dbImages = {};
       const mapped = data.map((item, idx) => {
-        const title = item.titulo || item.t;
-        if (item.imagen_url) {
-          dbImages[title] = item.imagen_url;
+        const material = mapMaterial(item, idx);
+        if (material.imagen_url) {
+          dbImages[material.title] = material.imagen_url;
         }
-        return {
-          id: item.id || idx + 1,
-          codigo_sap: item.codigo_sap || null,
-          codigo_interno: item.codigo_interno || null,
-          title,
-          category: item.categoria || item.c,
-          description: item.descripcion || item.d,
-          specs: item.especificaciones || item.s,
-          titulo_en: item.titulo_en || null,
-          descripcion_en: item.descripcion_en || null,
-          titulo_cn: item.titulo_cn || null,
-          descripcion_cn: item.descripcion_cn || null,
-          unidad_medida: item.unidad_medida || null,
-          unidad_medida_cn: item.unidad_medida_cn || null,
-          imagen_url: item.imagen_url || null,
-          dibujo_tecnico_url: item.dibujo_tecnico_url || null,
-          datasheet_url: item.datasheet_url || null,
-          norma_tecnica: item.norma_tecnica || null,
-          nivel_tension: item.nivel_tension || null,
-          material_base: item.material_base || null,
-          proveedor_nombre: item.proveedor_nombre || null,
-          proveedor_contacto: item.proveedor_contacto || null,
-          proveedor_url: item.proveedor_url || null,
-          precio_referencia: item.precio_referencia ?? null,
-          en_stock: item.en_stock ?? true,
-        };
+        return material;
       });
 
       setMaterialsData(mapped);
@@ -692,33 +696,7 @@ export default function App() {
         throw new Error(data.details || data.error || 'No se pudo crear el material.');
       }
 
-      const created = data.material;
-      const newItem = {
-        id: created.id,
-        codigo_sap: created.codigo_sap || null,
-        codigo_interno: created.codigo_interno || null,
-        title: created.titulo || created.t,
-        category: created.categoria || created.c,
-        description: created.descripcion || created.d,
-        specs: created.especificaciones || created.s,
-        titulo_en: created.titulo_en || null,
-        descripcion_en: created.descripcion_en || null,
-        titulo_cn: created.titulo_cn || null,
-        descripcion_cn: created.descripcion_cn || null,
-        unidad_medida: created.unidad_medida || null,
-        unidad_medida_cn: created.unidad_medida_cn || null,
-        imagen_url: created.imagen_url || null,
-        dibujo_tecnico_url: created.dibujo_tecnico_url || null,
-        datasheet_url: created.datasheet_url || null,
-        norma_tecnica: created.norma_tecnica || null,
-        nivel_tension: created.nivel_tension || null,
-        material_base: created.material_base || null,
-        proveedor_nombre: created.proveedor_nombre || null,
-        proveedor_contacto: created.proveedor_contacto || null,
-        proveedor_url: created.proveedor_url || null,
-        precio_referencia: created.precio_referencia ?? null,
-        en_stock: created.en_stock ?? true,
-      };
+      const newItem = mapMaterial(data.material);
 
       setMaterialsData((prev) => [newItem, ...prev]);
       if (newItem.imagen_url) {
@@ -738,33 +716,7 @@ export default function App() {
         throw new Error(data.details || data.error || 'No se pudo actualizar el material.');
       }
 
-      const updated = data.material;
-      const updatedItem = {
-        id: updated.id,
-        codigo_sap: updated.codigo_sap || null,
-        codigo_interno: updated.codigo_interno || null,
-        title: updated.titulo || updated.t,
-        category: updated.categoria || updated.c,
-        description: updated.descripcion || updated.d,
-        specs: updated.especificaciones || updated.s,
-        titulo_en: updated.titulo_en || null,
-        descripcion_en: updated.descripcion_en || null,
-        titulo_cn: updated.titulo_cn || null,
-        descripcion_cn: updated.descripcion_cn || null,
-        unidad_medida: updated.unidad_medida || null,
-        unidad_medida_cn: updated.unidad_medida_cn || null,
-        imagen_url: updated.imagen_url || null,
-        dibujo_tecnico_url: updated.dibujo_tecnico_url || null,
-        datasheet_url: updated.datasheet_url || null,
-        norma_tecnica: updated.norma_tecnica || null,
-        nivel_tension: updated.nivel_tension || null,
-        material_base: updated.material_base || null,
-        proveedor_nombre: updated.proveedor_nombre || null,
-        proveedor_contacto: updated.proveedor_contacto || null,
-        proveedor_url: updated.proveedor_url || null,
-        precio_referencia: updated.precio_referencia ?? null,
-        en_stock: updated.en_stock ?? true,
-      };
+      const updatedItem = mapMaterial(data.material);
 
       setMaterialsData((prev) =>
         prev.map((m) => (m.id === updatedItem.id ? updatedItem : m))

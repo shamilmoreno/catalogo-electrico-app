@@ -1,7 +1,13 @@
 const crypto = require('crypto');
 const { pool } = require('../config/db');
 
-const TOKEN_SECRET = process.env.TOKEN_SECRET || 'corpoelec_catalogo_secret_2026_key';
+const isProduction = process.env.NODE_ENV === 'production';
+if (isProduction && !process.env.TOKEN_SECRET) {
+  throw new Error(
+    'Falta la variable de entorno TOKEN_SECRET en producción. Configúrala en tu servidor (Render/Railway) antes de iniciar.'
+  );
+}
+const TOKEN_SECRET = process.env.TOKEN_SECRET || 'dev_only_local_secret_change_in_prod';
 const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 días
 
 // Utilidades de Token firmado (HMAC-SHA256 con expiración y comparación segura)

@@ -35,33 +35,44 @@ function analyzeElectricalParameters(item) {
   }
 
   // 2. Nivel de Tensión y Aplicación
+  const catUpper = cat.toUpperCase();
   let nivelTension = item?.nivel_tension || 'Baja y Media Tensión (BT / 13.8 kV - 34.5 kV)';
   if (/13\.8|15\s*KV/.test(upper)) {
     nivelTension = 'Media Tensión 13.8 kV (Clase 15 kV)';
-  } else if (/24\s*KV|27\s*KV/.test(upper)) {
+  } else if (/24\s*KV|23[.,]9\s*KV|25\s*KV|27\s*KV/.test(upper)) {
     nivelTension = 'Media Tensión 24.0 kV (Clase 27 kV)';
-  } else if (/34\.5|36\s*KV/.test(upper)) {
+  } else if (/34\.5|35\s*KV|36\s*KV/.test(upper)) {
     nivelTension = 'Media Tensión 34.5 kV (Clase 38 kV)';
-  } else if (/600\s*V|BT|BAJA TENSION/.test(upper)) {
+  } else if (/69\s*KV|72\.5\s*KV|115\s*KV|230\s*KV/.test(upper)) {
+    nivelTension = 'Alta Tensión / Transmisión y Subestación';
+  } else if (/600\s*V|\bBT\b|BAJA TENSION/.test(upper)) {
     nivelTension = 'Baja Tensión (≤ 600 V)';
-  } else if (cat === 'Tapas, Tanquillas y Cajas' || cat === 'Tubos, Conduits y Ductos') {
-    nivelTension = 'Canalización Subterránea / BT y MT';
-  } else if (cat === 'Fusibles, Seccionadores y Protección') {
+  } else if (catUpper.includes('FUSIBLE') || catUpper.includes('CORTACORRIENTE') || catUpper.includes('SECCIONADOR') || catUpper.includes('PARARAYO')) {
     nivelTension = 'Media Tensión (13.8 kV / 24 kV / 34.5 kV)';
+  } else if (catUpper.includes('LUMINARIA')) {
+    nivelTension = 'Baja Tensión / Alumbrado Público (120–277 V)';
+  } else if (catUpper.includes('PREMOLDEADO')) {
+    nivelTension = 'Media Tensión Subterránea (15 kV / 25 kV / 35 kV)';
   }
 
   // 3. Normas Técnicas de Referencia
   let normaTecnica = item?.norma_tecnica || 'CORPOELEC / CADAFE / COVENIN / ANSI';
-  if (cat === 'Abrazaderas' || cat === 'Tornillería y Fijación' || cat === 'Anclas, Guayas, Flejes y Herrajes de Línea') {
+  if (catUpper.includes('HERRAJE') || catUpper.includes('FERRETERIA') || catUpper.includes('POSTE')) {
     normaTecnica = 'CADAFE / CORPOELEC • ANSI C135.1 • ASTM A153';
-  } else if (cat === 'Aisladores y Accesorios') {
-    normaTecnica = 'ANSI C29.1 / C29.7 • IEC 60383 • CORPOELEC';
-  } else if (cat === 'Conectores y Terminales') {
+  } else if (catUpper.includes('AISLADOR')) {
+    normaTecnica = 'ANSI C29.1 / C29.7 • IEC 60383 / 61109 • CORPOELEC';
+  } else if (catUpper.includes('CONECTOR') || catUpper.includes('BARRA')) {
     normaTecnica = 'ANSI C119.4 • UL 486A/B • NEMA CC1';
-  } else if (cat === 'Fusibles, Seccionadores y Protección') {
+  } else if (catUpper.includes('FUSIBLE') || catUpper.includes('CORTACORRIENTE') || catUpper.includes('SECCIONADOR') || catUpper.includes('PARARAYO')) {
     normaTecnica = 'ANSI C37.42 • IEEE C62.11 • CORPOELEC';
-  } else if (cat === 'Cables, Conductores y Cintas') {
-    normaTecnica = 'COVENIN 397 • ASTM B232 / B399 • ICEA';
+  } else if (catUpper.includes('PREMOLDEADO')) {
+    normaTecnica = 'IEEE 48 / IEEE 386 • IEC 60502';
+  } else if (catUpper.includes('CINTA')) {
+    normaTecnica = 'UL 510 • ASTM D1000 / D4388';
+  } else if (catUpper.includes('INTERRUPTOR') || catUpper.includes('CONTACTOR')) {
+    normaTecnica = 'IEC 60947 • UL 489 • NEMA';
+  } else if (catUpper.includes('LUMINARIA')) {
+    normaTecnica = 'IES / ANSI C136 • IP65/IP66';
   }
 
   // 4. Dimensiones / Pernos detectados en el título
@@ -71,10 +82,11 @@ function analyzeElectricalParameters(item) {
     : 'Estándar según plano constructivo de la serie';
 
   // 5. Condición de Instalación
-  const instalacion =
-    cat === 'Tapas, Tanquillas y Cajas' || cat === 'Tubos, Conduits y Ductos'
-      ? 'Subterránea / Canalización Embutida o a la Vista'
-      : 'Intemperie / Redes Aéreas de Distribución';
+  const instalacion = catUpper.includes('PREMOLDEADO')
+    ? 'Subterránea / Empalme o Terminación de Cable MT'
+    : catUpper.includes('INTERRUPTOR') || catUpper.includes('CONTACTOR')
+    ? 'Tablero / Interior o Gabinete Protegido'
+    : 'Intemperie / Redes Aéreas de Distribución';
 
   return {
     codigoCatalogo:
