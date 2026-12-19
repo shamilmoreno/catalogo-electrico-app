@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { apiFetch, resolveMediaUrl } from '../utils/api';
+import { apiFetch, resolveMediaUrl, isPdfUrl } from '../utils/api';
 
 export const CATEGORIES = [
   'Abrazaderas',
@@ -132,6 +132,7 @@ export default function MaterialModal({
   const [nivelTension, setNivelTension] = useState('');
   const [materialBase, setMaterialBase] = useState('');
   const [imagenUrl, setImagenUrl] = useState('');
+  const [dibujoTecnicoUrl, setDibujoTecnicoUrl] = useState('');
   const [proveedorNombre, setProveedorNombre] = useState('');
   const [proveedorContacto, setProveedorContacto] = useState('');
   const [proveedorUrl, setProveedorUrl] = useState('');
@@ -139,8 +140,10 @@ export default function MaterialModal({
   const [enStock, setEnStock] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadingDrawing, setUploadingDrawing] = useState(false);
   const [formError, setFormError] = useState('');
   const fileInputRef = useRef(null);
+  const drawingInputRef = useRef(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -155,6 +158,7 @@ export default function MaterialModal({
         setNivelTension(item.nivel_tension || '');
         setMaterialBase(item.material_base || '');
         setImagenUrl(item.imagen_url || '');
+        setDibujoTecnicoUrl(item.dibujo_tecnico_url || '');
         setProveedorNombre(
           item.proveedor_nombre || getFamilyDefaultSupplier(item.category) || ''
         );
@@ -173,6 +177,7 @@ export default function MaterialModal({
         setNivelTension('');
         setMaterialBase('');
         setImagenUrl('');
+        setDibujoTecnicoUrl('');
         setProveedorNombre(getFamilyDefaultSupplier(defaultFam));
         setProveedorContacto('Dpto. de Ventas Industriales / Procura Eléctrica');
         setProveedorUrl('');
@@ -212,6 +217,38 @@ export default function MaterialModal({
       setFormError(err.message || 'Error al subir la imagen desde tu PC.');
     } finally {
       setUploading(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleDrawingUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingDrawing(true);
+    setFormError('');
+    try {
+      const formData = new FormData();
+      formData.append('dibujo', file);
+
+      const res = await apiFetch('/upload-drawing', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(
+          data.error || 'No se pudo subir el dibujo técnico desde tu PC.'
+        );
+      }
+      setDibujoTecnicoUrl(data.url);
+    } catch (err) {
+      setFormError(
+        err.message || 'Error al subir el dibujo técnico desde tu PC.'
+      );
+    } finally {
+      setUploadingDrawing(false);
+      e.target.value = '';
     }
   };
 
@@ -247,6 +284,7 @@ export default function MaterialModal({
         nivel_tension: nivelTension.trim() || null,
         material_base: materialBase.trim() || null,
         imagen_url: imagenUrl.trim() || null,
+        dibujo_tecnico_url: dibujoTecnicoUrl.trim() || null,
         proveedor_nombre:
           proveedorNombre.trim() || getFamilyDefaultSupplier(categoria) || null,
         proveedor_contacto: proveedorContacto.trim() || null,
@@ -528,70 +566,156 @@ export default function MaterialModal({
             </div>
           </div>
 
-          {/* Subir Imagen */}
-          <div>
-            <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
-              Imagen del Material
-            </label>
-            <div className="flex flex-wrap sm:flex-nowrap gap-2">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml"
-                onChange={handleFileUpload}
-                className="hidden"
-              />
-              <button
-                type="button"
-                disabled={uploading}
-                onClick={() => fileInputRef.current?.click()}
-                className="px-3.5 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer shadow-sm transition"
-              >
-                <i className={`fa-solid ${uploading ? 'fa-circle-notch fa-spin' : 'fa-upload'}`}></i>
-                <span>{uploading ? 'Subiendo...' : 'Subir desde PC'}</span>
-              </button>
-
-              <input
-                type="url"
-                value={imagenUrl}
-                onChange={(e) => setImagenUrl(e.target.value)}
-                placeholder="O pega un enlace https://ejemplo.com/foto.jpg"
-                className="flex-grow px-3.5 py-2.5 bg-zinc-50 focus:bg-white border border-zinc-200 rounded-xl text-xs focus:ring-2 focus:ring-servimeta-600/20 focus:border-servimeta-700 focus:outline-none transition"
-              />
-
-              {imagenUrl && (
+          {/* Subir Imagen y Dibujo Técnico */}
+          <div className="grid grid-cols-1 gap-4 pt-1">
+            <div className="bg-zinc-50/70 p-3.5 rounded-2xl border border-zinc-200/80 space-y-2.5">
+              <label className="text-xs font-bold text-zinc-700 flex items-center gap-1.5">
+                <i className="fa-solid fa-camera text-servimeta-700"></i>
+                <span>Fotografía del Material</span>
+              </label>
+              <div className="flex flex-wrap sm:flex-nowrap gap-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml"
+                  onChange={handleFileUpload}
+                  className="hidden"
+                />
                 <button
                   type="button"
-                  onClick={() => setImagenUrl('')}
-                  className="px-3 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-xs font-medium cursor-pointer shrink-0 transition"
+                  disabled={uploading}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="px-3.5 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer shadow-sm transition"
                 >
-                  Limpiar
+                  <i className={`fa-solid ${uploading ? 'fa-circle-notch fa-spin' : 'fa-upload'}`}></i>
+                  <span>{uploading ? 'Subiendo...' : 'Subir Foto'}</span>
                 </button>
+
+                <input
+                  type="url"
+                  value={imagenUrl}
+                  onChange={(e) => setImagenUrl(e.target.value)}
+                  placeholder="O pega un enlace https://ejemplo.com/foto.jpg"
+                  className="flex-grow px-3.5 py-2.5 bg-white border border-zinc-200 rounded-xl text-xs focus:ring-2 focus:ring-servimeta-600/20 focus:border-servimeta-700 focus:outline-none transition"
+                />
+
+                {imagenUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setImagenUrl('')}
+                    className="px-3 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-xs font-medium cursor-pointer shrink-0 transition"
+                  >
+                    Limpiar
+                  </button>
+                )}
+              </div>
+
+              {imagenUrl.trim() && (
+                <div className="border border-zinc-200/80 rounded-xl p-2 bg-white text-center">
+                  <img
+                    src={resolveMediaUrl(imagenUrl)}
+                    alt="Vista previa foto"
+                    className="h-24 object-contain mx-auto rounded-lg"
+                    onError={(e) => {
+                      e.target.style.display = 'none';
+                    }}
+                    onLoad={(e) => {
+                      e.target.style.display = 'block';
+                    }}
+                  />
+                </div>
               )}
             </div>
 
-            {imagenUrl.trim() && (
-              <div className="mt-2.5 border border-zinc-200/80 rounded-xl p-2 bg-zinc-50 text-center">
-                <img
-                  src={resolveMediaUrl(imagenUrl)}
-                  alt="Vista previa"
-                  className="h-24 object-contain mx-auto rounded-lg bg-white p-1 border border-zinc-100"
-                  onError={(e) => {
-                    e.target.style.display = 'none';
-                  }}
-                  onLoad={(e) => {
-                    e.target.style.display = 'block';
-                  }}
-                />
+            <div className="bg-indigo-50/40 p-3.5 rounded-2xl border border-indigo-200/80 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <label className="text-xs font-bold text-indigo-950 flex items-center gap-1.5">
+                  <i className="fa-solid fa-compass-drafting text-indigo-600"></i>
+                  <span>Dibujo Técnico / Plano Acotado (Opcional)</span>
+                </label>
+                <span className="text-[10px] font-semibold text-indigo-700 bg-indigo-100/80 px-2 py-0.5 rounded-md">
+                  PNG / JPG / SVG / PDF
+                </span>
               </div>
-            )}
+              <div className="flex flex-wrap sm:flex-nowrap gap-2">
+                <input
+                  ref={drawingInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml,image/bmp,application/pdf,.pdf"
+                  onChange={handleDrawingUpload}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  disabled={uploadingDrawing}
+                  onClick={() => drawingInputRef.current?.click()}
+                  className="px-3.5 py-2.5 bg-indigo-700 hover:bg-indigo-600 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer shadow-sm transition"
+                >
+                  <i
+                    className={`fa-solid ${
+                      uploadingDrawing ? 'fa-circle-notch fa-spin' : 'fa-ruler-combined'
+                    }`}
+                  ></i>
+                  <span>{uploadingDrawing ? 'Subiendo...' : 'Subir Plano'}</span>
+                </button>
+
+                <input
+                  type="url"
+                  value={dibujoTecnicoUrl}
+                  onChange={(e) => setDibujoTecnicoUrl(e.target.value)}
+                  placeholder="O pega un enlace https://ejemplo.com/plano-acotado.png o .pdf"
+                  className="flex-grow px-3.5 py-2.5 bg-white border border-indigo-200 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 focus:outline-none transition"
+                />
+
+                {dibujoTecnicoUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setDibujoTecnicoUrl('')}
+                    className="px-3 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-xs font-medium cursor-pointer shrink-0 transition"
+                  >
+                    Limpiar
+                  </button>
+                )}
+              </div>
+
+              {dibujoTecnicoUrl.trim() && (
+                <div className="border border-indigo-200/80 rounded-xl p-2 bg-white text-center">
+                  {isPdfUrl(dibujoTecnicoUrl) ? (
+                    <div className="py-2 flex items-center justify-center gap-2 text-xs text-indigo-800 font-semibold">
+                      <i className="fa-solid fa-file-pdf text-rose-600 text-base"></i>
+                      <span>Plano PDF adjunto</span>
+                      <a
+                        href={resolveMediaUrl(dibujoTecnicoUrl)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-indigo-700 hover:underline font-bold ml-1"
+                      >
+                        Abrir ↗
+                      </a>
+                    </div>
+                  ) : (
+                    <img
+                      src={resolveMediaUrl(dibujoTecnicoUrl)}
+                      alt="Vista previa dibujo técnico"
+                      className="h-24 object-contain mx-auto rounded-lg"
+                      onError={(e) => {
+                        e.target.style.display = 'none';
+                      }}
+                      onLoad={(e) => {
+                        e.target.style.display = 'block';
+                      }}
+                    />
+                  )}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Botones de acción */}
           <div className="flex justify-end items-center gap-2.5 pt-4 border-t border-zinc-100">
             <button
               type="button"
-              disabled={saving || uploading}
+              disabled={saving || uploading || uploadingDrawing}
               onClick={onClose}
               className="px-4 py-2.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-semibold rounded-xl cursor-pointer transition"
             >
@@ -599,7 +723,7 @@ export default function MaterialModal({
             </button>
             <button
               type="submit"
-              disabled={saving || uploading}
+              disabled={saving || uploading || uploadingDrawing}
               className={`px-5 py-2.5 text-white text-xs font-semibold rounded-xl shadow-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition ${
                 mode === 'edit'
                   ? 'bg-servimeta-800 hover:bg-servimeta-700'

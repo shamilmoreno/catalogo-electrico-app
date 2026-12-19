@@ -88,7 +88,7 @@ async function removeOldUploadFile(fileUrl, ignoreMaterialId = null) {
     // Verificar que ningún otro material esté usando el mismo archivo
     const inUseRes = await pool.query(
       `SELECT 1 FROM materiales
-       WHERE (imagen_url LIKE $1 OR datasheet_url LIKE $1)
+       WHERE (imagen_url LIKE $1 OR datasheet_url LIKE $1 OR dibujo_tecnico_url LIKE $1)
          AND ($2::int IS NULL OR id <> $2::int)
        LIMIT 1`,
       [`%/uploads/${safeFilename}`, ignoreMaterialId]
@@ -151,6 +151,26 @@ const uploadPdf = multer({
   },
 });
 
+const uploadDrawing = multer({
+  storage,
+  limits: { fileSize: 15 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const allowedMime = /^image\/(jpeg|jpg|png|webp|gif|svg\+xml|bmp)$/;
+    const isPdf =
+      file.mimetype === 'application/pdf' ||
+      file.originalname.toLowerCase().endsWith('.pdf');
+    if (allowedMime.test(file.mimetype) || isPdf) {
+      cb(null, true);
+    } else {
+      cb(
+        new Error(
+          'Formato no válido para dibujo técnico. Permite imágenes (PNG, JPG, WEBP, SVG, GIF) o PDF (.pdf).'
+        )
+      );
+    }
+  },
+});
+
 module.exports = {
   uploadsDir,
   getMimeTypeFromFilename,
@@ -159,4 +179,5 @@ module.exports = {
   removeOldUploadFile,
   uploadImage,
   uploadPdf,
+  uploadDrawing,
 };

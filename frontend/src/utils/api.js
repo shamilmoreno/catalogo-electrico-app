@@ -84,3 +84,11 @@ export function resolveMediaUrl(url) {
   }
   return trimmed;
 }
+
+export function isPdfUrl(url) {
+  if (!url || typeof url !== 'string') return false;
+  const trimmed = url.trim().toLowerCase();
+  if (trimmed.startsWith('data:application/pdf')) return true;
+  const withoutQuery = trimmed.split('?')[0].split('#')[0];
+  return withoutQuery.endsWith('.pdf');
+}

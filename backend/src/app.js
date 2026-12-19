@@ -8,6 +8,7 @@ const { requirePerm } = require('./middleware/auth');
 const {
   uploadsDir,
   uploadImage,
+  uploadDrawing,
   saveFileToDb,
   getFileFromDb,
 } = require('./utils/uploads');
@@ -167,6 +168,40 @@ app.post('/api/upload', requirePerm('puede_editar', 'puede_crear'), (req, res) =
   });
 });
 
+// Subida directa de dibujo técnico (imagen o PDF) desde PC
+app.post('/api/upload-drawing', requirePerm('puede_editar', 'puede_crear'), (req, res) => {
+  uploadDrawing.single('dibujo')(req, res, async (err) => {
+    if (err) {
+      return res.status(400).json({
+        error: err.message || 'Error al subir el dibujo técnico.',
+      });
+    }
+    if (!req.file) {
+      return res.status(400).json({
+        error: 'No se recibió ningún archivo de dibujo técnico.',
+      });
+    }
+
+    try {
+      await saveFileToDb(req.file.filename, req.file.mimetype, req.file.path);
+    } catch (dbErr) {
+      console.error('Error respaldando dibujo técnico en PostgreSQL:', dbErr.message);
+      return res.status(500).json({
+        error: 'No se pudo respaldar el dibujo técnico en PostgreSQL.',
+      });
+    }
+
+    const proto =
+      (req.headers['x-forwarded-proto'] || '').split(',')[0].trim() || req.protocol;
+    const fileUrl = `${proto}://${req.get('host')}/uploads/${req.file.filename}`;
+    res.status(201).json({
+      message: 'Dibujo técnico subido correctamente desde tu PC.',
+      url: fileUrl,
+      filename: req.file.filename,
+    });
+  });
+});
+
 // Montar routers modulares de la API
 app.use('/api/auth', authRoutes);
 app.use('/api/usuarios', usuariosRoutes);
@@ -178,7 +213,7 @@ app.use('/api/requisiciones', requisicionesRoutes);
 app.get('/api/health', async (req, res) => {
   try {
     const dbRes = await pool.query(
-      'SELECT COUNT(*)::int AS total, COUNT(imagen_url)::int AS con_imagen, COUNT(datasheet_url)::int AS con_pdf FROM materiales'
+      'SELECT COUNT(*)::int AS total, COUNT(imagen_url)::int AS con_imagen, COUNT(dibujo_tecnico_url)::int AS con_dibujo, COUNT(datasheet_url)::int AS con_pdf FROM materiales'
     );
     const reqRes = await pool.query('SELECT COUNT(*)::int AS total_req FROM requisiciones');
     const usrRes = await pool.query('SELECT COUNT(*)::int AS total_users FROM usuarios');
@@ -187,6 +222,7 @@ app.get('/api/health', async (req, res) => {
       database: 'PostgreSQL connected (db_catalogo)',
       total_items: dbRes.rows[0].total,
       items_with_custom_image: dbRes.rows[0].con_imagen,
+      items_with_dibujo_tecnico: dbRes.rows[0].con_dibujo,
       items_with_datasheet_pdf: dbRes.rows[0].con_pdf,
       saved_requisiciones: reqRes.rows[0].total_req,
       total_users: usrRes.rows[0].total_users,

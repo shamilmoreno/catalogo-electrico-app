@@ -161,6 +161,15 @@ export default function ProductCard({
           <span className="bg-zinc-950/85 backdrop-blur-sm text-white text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md shadow-xs tabular-nums">
             #{item.id}
           </span>
+          {item.dibujo_tecnico_url && (
+            <span
+              className="bg-indigo-600/95 backdrop-blur-sm text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md shadow-xs flex items-center gap-1"
+              title="Contiene dibujo técnico / plano acotado adjunto"
+            >
+              <i className="fa-solid fa-compass-drafting text-[9px]"></i>
+              <span>PLANO</span>
+            </span>
+          )}
           {item.datasheet_url && (
             <span
               className="bg-rose-600/95 backdrop-blur-sm text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md shadow-xs flex items-center gap-1"
@@ -227,10 +236,10 @@ export default function ProductCard({
               type="button"
               onClick={() => onOpenImageModal(item)}
               className="bg-servimeta-800/95 hover:bg-servimeta-700 backdrop-blur-md text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-xl shadow-lg flex items-center gap-1.5 transition cursor-pointer border border-servimeta-500/30"
-              title="Subir foto desde tu PC o URL"
+              title="Subir foto o dibujo técnico desde tu PC o URL"
             >
               <i className="fa-solid fa-camera"></i>
-              <span>Foto</span>
+              <span>Foto / Plano</span>
             </button>
           )}
         </div>

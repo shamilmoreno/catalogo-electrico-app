@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS materiales (
     descripcion TEXT NOT NULL,
     especificaciones TEXT NOT NULL,
     imagen_url TEXT DEFAULT NULL,
+    dibujo_tecnico_url TEXT DEFAULT NULL,
     datasheet_url TEXT DEFAULT NULL,
     norma_tecnica VARCHAR(150) DEFAULT NULL,
     nivel_tension VARCHAR(100) DEFAULT NULL,
@@ -21,6 +22,7 @@ CREATE TABLE IF NOT EXISTS materiales (
 );
 
 -- Asegurar columnas adicionales en tablas ya existentes
+ALTER TABLE materiales ADD COLUMN IF NOT EXISTS dibujo_tecnico_url TEXT DEFAULT NULL;
 ALTER TABLE materiales ADD COLUMN IF NOT EXISTS datasheet_url TEXT DEFAULT NULL;
 ALTER TABLE materiales ADD COLUMN IF NOT EXISTS norma_tecnica VARCHAR(150) DEFAULT NULL;
 ALTER TABLE materiales ADD COLUMN IF NOT EXISTS nivel_tension VARCHAR(100) DEFAULT NULL;

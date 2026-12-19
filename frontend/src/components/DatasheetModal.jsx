@@ -1,6 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { CategorySVG } from './ProductCard';
-import { apiFetch, resolveMediaUrl } from '../utils/api';
+import { apiFetch, resolveMediaUrl, isPdfUrl } from '../utils/api';
+
+function escapeHtmlAttr(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
 
 function analyzeElectricalParameters(item) {
   const upper = (item?.title || '').toUpperCase();
@@ -89,19 +97,36 @@ export default function DatasheetModal({
   onAddToReq,
   onEditMaterial,
   onDatasheetUpdated,
+  onDrawingUpdated,
   apiBaseUrl = 'http://localhost:3000/api',
 }) {
   const [uploadingPdf, setUploadingPdf] = useState(false);
   const [pdfError, setPdfError] = useState('');
   const [showEmbeddedPdf, setShowEmbeddedPdf] = useState(false);
+  const [uploadingDrawing, setUploadingDrawing] = useState(false);
+  const [drawingError, setDrawingError] = useState('');
+  const [showEmbeddedDrawingPdf, setShowEmbeddedDrawingPdf] = useState(false);
+  const [visualMode, setVisualMode] = useState('photo');
+  const [zoomedDrawing, setZoomedDrawing] = useState(false);
   const pdfInputRef = useRef(null);
+  const drawingInputRef = useRef(null);
 
   useEffect(() => {
     if (!isOpen) return;
     setShowEmbeddedPdf(false);
+    setShowEmbeddedDrawingPdf(false);
+    setVisualMode('photo');
+    setZoomedDrawing(false);
     setPdfError('');
+    setDrawingError('');
     const handleEsc = (e) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        setZoomedDrawing((prev) => {
+          if (prev) return false;
+          onClose();
+          return false;
+        });
+      }
     };
     window.addEventListener('keydown', handleEsc);
     return () => window.removeEventListener('keydown', handleEsc);
@@ -110,11 +135,69 @@ export default function DatasheetModal({
   if (!isOpen || !item) return null;
 
   const activeImage = resolveMediaUrl(item.imagen_url || customImg);
+  const resolvedDrawingUrl = resolveMediaUrl(item.dibujo_tecnico_url);
+  const drawingIsPdf = Boolean(resolvedDrawingUrl && isPdfUrl(item.dibujo_tecnico_url));
   const resolvedPdfUrl = resolveMediaUrl(item.datasheet_url);
   const tech = analyzeElectricalParameters(item);
   const canEdit = Boolean(currentUser?.puede_editar);
   const canComputos = Boolean(currentUser?.puede_computos);
   const canExport = Boolean(currentUser?.puede_exportar);
+
+  const handleUploadDrawing = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingDrawing(true);
+    setDrawingError('');
+    try {
+      const formData = new FormData();
+      formData.append('dibujo', file);
+
+      const res = await apiFetch(`/materiales/${item.id}/upload-dibujo`, {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Error al subir el dibujo técnico.');
+      }
+
+      if (onDrawingUpdated) {
+        onDrawingUpdated(item.id, data.dibujo_tecnico_url);
+      }
+      setVisualMode('drawing');
+      if (isPdfUrl(data.dibujo_tecnico_url) && canExport) {
+        setShowEmbeddedDrawingPdf(true);
+      }
+    } catch (err) {
+      setDrawingError(err.message || 'No se pudo subir el dibujo técnico.');
+    } finally {
+      setUploadingDrawing(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleRemoveDrawing = async () => {
+    if (!window.confirm('¿Quitar el dibujo técnico asociado a este material?')) {
+      return;
+    }
+    try {
+      const res = await apiFetch(`/materiales/${item.id}/dibujo`, {
+        method: 'PUT',
+        body: JSON.stringify({ dibujo_tecnico_url: null }),
+      });
+      if (res.ok) {
+        setShowEmbeddedDrawingPdf(false);
+        setZoomedDrawing(false);
+        setVisualMode('photo');
+        if (onDrawingUpdated) {
+          onDrawingUpdated(item.id, null);
+        }
+      }
+    } catch (e) {
+      console.error('Error al quitar dibujo técnico:', e);
+    }
+  };
 
   const handleUploadDatasheetPdf = async (e) => {
     const file = e.target.files?.[0];
@@ -170,8 +253,17 @@ export default function DatasheetModal({
     });
 
     const imageBlock = activeImage
-      ? `<img src="${activeImage}" alt="${item.title}" style="max-height:220px;max-width:100%;object-fit:contain;" />`
+      ? `<img src="${escapeHtmlAttr(activeImage)}" alt="${escapeHtmlAttr(item.title)}" style="max-height:220px;max-width:100%;object-fit:contain;" />`
       : `<div style="padding:30px;text-align:center;color:#601717;font-weight:bold;font-size:15px;border:2px dashed #d4d4d8;border-radius:8px;width:80%;">ESQUEMA TÉCNICO ESTÁNDAR<br/><span style="font-size:12px;color:#71717a;">${item.category}</span></div>`;
+
+    const drawingPrintSection =
+      resolvedDrawingUrl && !drawingIsPdf
+        ? `
+        <div class="section-title">4. Dibujo Técnico / Plano Acotado</div>
+        <div class="info-box" style="text-align:center;page-break-inside:avoid;">
+          <img src="${escapeHtmlAttr(resolvedDrawingUrl)}" alt="Dibujo técnico de ${escapeHtmlAttr(item.title)}" style="max-height:360px;max-width:100%;object-fit:contain;margin:0 auto;display:block;" />
+        </div>`
+        : '';
 
     const printWindow = window.open('', '_blank', 'width=900,height=800');
     if (!printWindow) return;
@@ -280,6 +372,8 @@ export default function DatasheetModal({
           </ul>
         </div>
 
+        ${drawingPrintSection}
+
         <div class="footer">
           <div>Servimeta C.A. (RIF: J-30786992-5) • Catálogo Técnico de Materiales Eléctricos</div>
           <div>Fecha de Emisión: ${fecha}</div>
@@ -337,9 +431,9 @@ export default function DatasheetModal({
         <div className="p-5 sm:p-6 overflow-y-auto flex-grow space-y-5 bg-[#f8f9fb]">
           {/* Bloque Superior: Visor + Tabla de Parámetros Técnicos */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
-            {/* Visor de Imagen / Esquema Vectorial */}
+            {/* Visor de Imagen / Dibujo Técnico / Esquema Vectorial */}
             <div className="md:col-span-5 bg-white border border-zinc-200/80 rounded-2xl p-4 flex flex-col items-center justify-between min-h-[260px] shadow-card">
-              <div className="w-full flex items-center justify-between text-xs">
+              <div className="w-full flex items-center justify-between text-xs gap-2">
                 <span className="font-mono font-bold text-zinc-500 bg-zinc-100 px-2 py-0.5 rounded-md">
                   ID #{item.id}
                 </span>
@@ -359,8 +453,98 @@ export default function DatasheetModal({
                 </span>
               </div>
 
-              <div className="w-full h-48 flex items-center justify-center my-2 bg-zinc-50/70 bg-tech-dots-light rounded-xl border border-zinc-100 p-3">
-                {activeImage ? (
+              {/* Selector Foto / Dibujo Técnico */}
+              {resolvedDrawingUrl && (
+                <div className="w-full mt-2.5 p-1 bg-zinc-100 rounded-xl flex gap-1 text-[11px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => setVisualMode('photo')}
+                    className={`flex-1 py-1.5 px-2 rounded-lg transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                      visualMode === 'photo'
+                        ? 'bg-white text-zinc-900 shadow-2xs'
+                        : 'text-zinc-500 hover:text-zinc-800'
+                    }`}
+                  >
+                    <i className="fa-solid fa-camera text-[10px]"></i>
+                    <span>Foto</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVisualMode('drawing')}
+                    className={`flex-1 py-1.5 px-2 rounded-lg transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                      visualMode === 'drawing'
+                        ? 'bg-indigo-600 text-white shadow-2xs'
+                        : 'text-indigo-700 hover:bg-indigo-50'
+                    }`}
+                  >
+                    <i className="fa-solid fa-compass-drafting text-[10px]"></i>
+                    <span>Dibujo Técnico</span>
+                  </button>
+                </div>
+              )}
+
+              <div
+                className={`w-full h-48 flex items-center justify-center my-2 rounded-xl border p-3 relative group/viewer overflow-hidden ${
+                  visualMode === 'drawing' && resolvedDrawingUrl
+                    ? 'bg-indigo-50/40 border-indigo-200/80'
+                    : 'bg-zinc-50/70 bg-tech-dots-light border-zinc-100'
+                }`}
+              >
+                {visualMode === 'drawing' && resolvedDrawingUrl ? (
+                  drawingIsPdf ? (
+                    <div className="text-center space-y-2">
+                      <div className="w-12 h-12 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+                        <i className="fa-solid fa-file-pdf text-2xl"></i>
+                      </div>
+                      <p className="text-xs font-bold text-zinc-800">
+                        Plano Técnico (PDF)
+                      </p>
+                      {canExport ? (
+                        <div className="flex items-center justify-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setShowEmbeddedDrawingPdf((prev) => !prev)
+                            }
+                            className="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold rounded-lg cursor-pointer transition"
+                          >
+                            {showEmbeddedDrawingPdf ? 'Ocultar visor' : 'Ver abajo'}
+                          </button>
+                          <a
+                            href={resolvedDrawingUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-2.5 py-1 bg-white hover:bg-zinc-50 text-indigo-700 border border-indigo-200 text-[11px] font-semibold rounded-lg transition"
+                          >
+                            Abrir ↗
+                          </a>
+                        </div>
+                      ) : (
+                        <p className="text-[10px] text-zinc-500">
+                          Descarga PDF deshabilitada para tu rol
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <>
+                      <img
+                        src={resolvedDrawingUrl}
+                        alt={`Dibujo técnico de ${item.title}`}
+                        onClick={() => setZoomedDrawing(true)}
+                        className="max-h-full max-w-full object-contain cursor-zoom-in"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setZoomedDrawing(true)}
+                        className="absolute bottom-2 right-2 bg-zinc-950/80 hover:bg-indigo-700 text-white text-[10px] font-semibold px-2 py-1 rounded-lg flex items-center gap-1 opacity-90 sm:opacity-0 sm:group-hover/viewer:opacity-100 transition cursor-pointer"
+                        title="Ampliar dibujo técnico"
+                      >
+                        <i className="fa-solid fa-magnifying-glass-plus"></i>
+                        <span>Ampliar</span>
+                      </button>
+                    </>
+                  )
+                ) : activeImage ? (
                   <img
                     src={activeImage}
                     alt={item.title}
@@ -371,8 +555,16 @@ export default function DatasheetModal({
                 )}
               </div>
 
-              <div className="text-[11px] text-zinc-500 text-center font-medium">
-                {activeImage ? 'Fotografía Real del Material' : 'Esquema Vectorial Estándar'}
+              <div className="text-[11px] text-zinc-500 text-center font-medium flex items-center justify-center gap-2">
+                <span>
+                  {visualMode === 'drawing' && resolvedDrawingUrl
+                    ? drawingIsPdf
+                      ? 'Plano Acotado en PDF'
+                      : 'Dibujo Técnico / Plano Acotado'
+                    : activeImage
+                    ? 'Fotografía Real del Material'
+                    : 'Esquema Vectorial Estándar'}
+                </span>
               </div>
             </div>
 
@@ -517,6 +709,116 @@ export default function DatasheetModal({
                 <span>Buscar Web</span>
               </a>
             </div>
+          </div>
+
+          {/* Sección de Dibujo Técnico / Plano Acotado */}
+          <div className="bg-white border border-indigo-200/80 rounded-2xl p-4 shadow-card">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <h4 className="text-xs font-bold text-indigo-950 uppercase tracking-wider flex items-center gap-2">
+                  <i className="fa-solid fa-compass-drafting text-indigo-600 text-base"></i>
+                  <span>Dibujo Técnico / Plano Acotado</span>
+                </h4>
+                <p className="text-[11px] text-zinc-500 mt-0.5">
+                  Adjunta el esquema dimensional, vista en corte o plano CAD exportado (PNG, JPG, SVG o PDF).
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <input
+                  ref={drawingInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml,image/bmp,application/pdf,.pdf"
+                  onChange={handleUploadDrawing}
+                  className="hidden"
+                />
+                {canEdit && (
+                  <button
+                    type="button"
+                    disabled={uploadingDrawing}
+                    onClick={() => drawingInputRef.current?.click()}
+                    className="px-3 py-2 bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 cursor-pointer transition"
+                  >
+                    <i
+                      className={`fa-solid ${
+                        uploadingDrawing ? 'fa-circle-notch fa-spin' : 'fa-ruler-combined'
+                      }`}
+                    ></i>
+                    <span>
+                      {uploadingDrawing
+                        ? 'Subiendo...'
+                        : resolvedDrawingUrl
+                        ? 'Reemplazar Plano'
+                        : 'Subir Plano'}
+                    </span>
+                  </button>
+                )}
+
+                {resolvedDrawingUrl && !drawingIsPdf && (
+                  <button
+                    type="button"
+                    onClick={() => setZoomedDrawing(true)}
+                    className="px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold rounded-xl flex items-center gap-1.5 cursor-pointer transition"
+                  >
+                    <i className="fa-solid fa-magnifying-glass-plus"></i>
+                    <span>Ampliar</span>
+                  </button>
+                )}
+
+                {resolvedDrawingUrl && drawingIsPdf && canExport && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setShowEmbeddedDrawingPdf(!showEmbeddedDrawingPdf)
+                    }
+                    className="px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold rounded-xl flex items-center gap-1.5 cursor-pointer transition"
+                  >
+                    <i className="fa-solid fa-eye"></i>
+                    <span>{showEmbeddedDrawingPdf ? 'Ocultar Visor' : 'Ver aquí'}</span>
+                  </button>
+                )}
+
+                {resolvedDrawingUrl && canExport && (
+                  <a
+                    href={resolvedDrawingUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-2 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 shadow-sm transition"
+                  >
+                    <i className="fa-solid fa-up-right-from-square"></i>
+                    <span>{drawingIsPdf ? 'Abrir PDF' : 'Abrir'}</span>
+                  </a>
+                )}
+
+                {resolvedDrawingUrl && canEdit && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveDrawing}
+                    className="w-8 h-8 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs rounded-xl flex items-center justify-center cursor-pointer transition"
+                    title="Quitar dibujo técnico asociado"
+                  >
+                    <i className="fa-solid fa-trash-can"></i>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {drawingError && (
+              <p className="mt-2 text-xs text-rose-600 font-medium">
+                <i className="fa-solid fa-triangle-exclamation mr-1"></i>
+                {drawingError}
+              </p>
+            )}
+
+            {showEmbeddedDrawingPdf && resolvedDrawingUrl && drawingIsPdf && (
+              <div className="mt-4 border border-indigo-200 rounded-xl overflow-hidden h-96">
+                <iframe
+                  src={resolvedDrawingUrl}
+                  title="Dibujo Técnico PDF"
+                  className="w-full h-full"
+                />
+              </div>
+            )}
           </div>
 
           {/* Sección de Hoja de Datos PDF del Fabricante */}
@@ -664,6 +966,59 @@ export default function DatasheetModal({
           </div>
         </div>
       </div>
+
+      {/* Lightbox de Zoom para Dibujo Técnico */}
+      {zoomedDrawing && resolvedDrawingUrl && !drawingIsPdf && (
+        <div
+          className="fixed inset-0 z-[60] bg-zinc-950/90 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"
+          onClick={() => setZoomedDrawing(false)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-5xl w-full max-h-[92vh] overflow-hidden shadow-2xl flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bg-zinc-900 text-white px-5 py-3 flex items-center justify-between gap-4 border-b border-zinc-800">
+              <div className="min-w-0">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-300 flex items-center gap-1.5">
+                  <i className="fa-solid fa-compass-drafting"></i>
+                  <span>Dibujo Técnico / Plano Acotado</span>
+                </div>
+                <p className="text-xs sm:text-sm font-bold truncate">
+                  {item.title}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {canExport && (
+                  <a
+                    href={resolvedDrawingUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition"
+                  >
+                    <i className="fa-solid fa-up-right-from-square text-[11px]"></i>
+                    <span className="hidden sm:inline">Abrir original</span>
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setZoomedDrawing(false)}
+                  className="w-8 h-8 rounded-lg hover:bg-white/10 text-zinc-300 hover:text-white flex items-center justify-center cursor-pointer transition"
+                  aria-label="Cerrar vista ampliada"
+                >
+                  <i className="fa-solid fa-xmark text-lg"></i>
+                </button>
+              </div>
+            </div>
+            <div className="p-4 bg-zinc-50 overflow-auto flex items-center justify-center flex-grow">
+              <img
+                src={resolvedDrawingUrl}
+                alt={`Dibujo técnico ampliado de ${item.title}`}
+                className="max-w-full max-h-[78vh] object-contain bg-white rounded-xl border border-zinc-200 p-2"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

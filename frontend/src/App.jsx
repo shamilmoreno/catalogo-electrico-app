@@ -471,6 +471,7 @@ export default function App() {
           description: item.descripcion || item.d,
           specs: item.especificaciones || item.s,
           imagen_url: item.imagen_url || null,
+          dibujo_tecnico_url: item.dibujo_tecnico_url || null,
           datasheet_url: item.datasheet_url || null,
           norma_tecnica: item.norma_tecnica || null,
           nivel_tension: item.nivel_tension || null,
@@ -756,6 +757,7 @@ export default function App() {
         description: created.descripcion || created.d,
         specs: created.especificaciones || created.s,
         imagen_url: created.imagen_url || null,
+        dibujo_tecnico_url: created.dibujo_tecnico_url || null,
         datasheet_url: created.datasheet_url || null,
         norma_tecnica: created.norma_tecnica || null,
         nivel_tension: created.nivel_tension || null,
@@ -793,6 +795,7 @@ export default function App() {
         description: updated.descripcion || updated.d,
         specs: updated.especificaciones || updated.s,
         imagen_url: updated.imagen_url || null,
+        dibujo_tecnico_url: updated.dibujo_tecnico_url || null,
         datasheet_url: updated.datasheet_url || null,
         norma_tecnica: updated.norma_tecnica || null,
         nivel_tension: updated.nivel_tension || null,
@@ -908,6 +911,57 @@ export default function App() {
   const handleClearCustomImage = async (item) => {
     if (!item) return;
     await handleSaveCustomImage(item, null);
+  };
+
+  const handleDrawingUpdated = (materialId, newDrawingUrl) => {
+    setMaterialsData((prev) =>
+      prev.map((m) =>
+        m.id === materialId ? { ...m, dibujo_tecnico_url: newDrawingUrl } : m
+      )
+    );
+    setDatasheetItem((prev) =>
+      prev && prev.id === materialId
+        ? { ...prev, dibujo_tecnico_url: newDrawingUrl }
+        : prev
+    );
+    setEditingImageItem((prev) =>
+      prev && prev.id === materialId
+        ? { ...prev, dibujo_tecnico_url: newDrawingUrl }
+        : prev
+    );
+  };
+
+  const handleSaveDrawing = async (item, url) => {
+    if (!item || !currentUser?.puede_editar) return;
+    const cleanUrl = url && url.trim() !== '' ? url.trim() : null;
+
+    try {
+      const res = await apiFetch(`/materiales/${item.id}/dibujo`, {
+        method: 'PUT',
+        body: JSON.stringify({ dibujo_tecnico_url: cleanUrl }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'No se pudo guardar el dibujo técnico.');
+      }
+
+      handleDrawingUpdated(item.id, cleanUrl);
+      addToast(
+        item.title,
+        'success',
+        cleanUrl ? 'Dibujo técnico guardado' : 'Dibujo técnico eliminado'
+      );
+      setEditingImageItem(null);
+    } catch (e) {
+      console.error('Error sincronizando dibujo técnico con PostgreSQL:', e);
+      addToast(e.message || 'No se pudo guardar el dibujo técnico.', 'error', 'Error');
+    }
+  };
+
+  const handleClearDrawing = async (item) => {
+    if (!item) return;
+    await handleSaveDrawing(item, null);
   };
 
   const handleDatasheetUpdated = (materialId, newDatasheetUrl) => {
@@ -1260,7 +1314,7 @@ export default function App() {
       {/* Notificaciones Toast */}
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
-      {/* Modal para asignar o limpiar foto rápida */}
+      {/* Modal para asignar o limpiar foto y dibujo técnico */}
       <ImageModal
         isOpen={Boolean(editingImageItem)}
         item={editingImageItem}
@@ -1271,9 +1325,14 @@ export default function App() {
               ''
             : ''
         }
+        initialDrawingUrl={
+          editingImageItem ? editingImageItem.dibujo_tecnico_url || '' : ''
+        }
         onClose={() => setEditingImageItem(null)}
         onSave={handleSaveCustomImage}
         onClear={handleClearCustomImage}
+        onSaveDrawing={handleSaveDrawing}
+        onClearDrawing={handleClearDrawing}
       />
 
       {/* Modal CRUD para Crear o Editar Material completo */}
@@ -1336,6 +1395,7 @@ export default function App() {
           setMaterialModalState({ isOpen: true, mode: 'edit', item })
         }
         onDatasheetUpdated={handleDatasheetUpdated}
+        onDrawingUpdated={handleDrawingUpdated}
         apiBaseUrl={API_BASE}
       />
 

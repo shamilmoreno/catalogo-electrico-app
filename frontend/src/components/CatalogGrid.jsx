@@ -121,6 +121,15 @@ export default function CatalogGrid({
                             >
                               {item.title}
                             </button>
+                            {item.dibujo_tecnico_url && (
+                              <span
+                                className="bg-indigo-50 text-indigo-700 border border-indigo-200 text-[9px] font-bold px-1.5 py-0.2 rounded inline-flex items-center gap-0.5"
+                                title="Contiene dibujo técnico / plano acotado"
+                              >
+                                <i className="fa-solid fa-compass-drafting text-[8px]"></i>
+                                <span>PLANO</span>
+                              </span>
+                            )}
                             {item.datasheet_url && (
                               <span className="bg-rose-50 text-rose-700 border border-rose-200 text-[9px] font-bold px-1.5 py-0.2 rounded">
                                 PDF

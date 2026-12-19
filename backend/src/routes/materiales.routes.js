@@ -1,7 +1,12 @@
 const express = require('express');
 const { pool } = require('../config/db');
 const { requirePerm } = require('../middleware/auth');
-const { uploadPdf, removeOldUploadFile, saveFileToDb } = require('../utils/uploads');
+const {
+  uploadPdf,
+  uploadDrawing,
+  removeOldUploadFile,
+  saveFileToDb,
+} = require('../utils/uploads');
 
 const router = express.Router();
 
@@ -20,6 +25,7 @@ router.get('/', async (req, res) => {
         descripcion AS d,
         especificaciones AS s,
         imagen_url,
+        dibujo_tecnico_url,
         datasheet_url,
         norma_tecnica,
         nivel_tension,
@@ -53,6 +59,7 @@ router.post('/', requirePerm('puede_crear'), async (req, res) => {
     descripcion,
     especificaciones,
     imagen_url,
+    dibujo_tecnico_url,
     datasheet_url,
     norma_tecnica,
     nivel_tension,
@@ -72,6 +79,10 @@ router.post('/', requirePerm('puede_crear'), async (req, res) => {
 
   try {
     const cleanImg = imagen_url && imagen_url.trim() !== '' ? imagen_url.trim() : null;
+    const cleanDrawing =
+      dibujo_tecnico_url && dibujo_tecnico_url.trim() !== ''
+        ? dibujo_tecnico_url.trim()
+        : null;
     const cleanPdf = datasheet_url && datasheet_url.trim() !== '' ? datasheet_url.trim() : null;
     const cleanProvUrl = proveedor_url && proveedor_url.trim() !== '' ? proveedor_url.trim() : null;
     const cleanPrecio =
@@ -89,8 +100,8 @@ router.post('/', requirePerm('puede_crear'), async (req, res) => {
 
     const result = await pool.query(
       `INSERT INTO materiales
-         (titulo, categoria, descripcion, especificaciones, imagen_url, datasheet_url, norma_tecnica, nivel_tension, material_base, proveedor_nombre, proveedor_contacto, proveedor_url, precio_referencia, en_stock)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+         (titulo, categoria, descripcion, especificaciones, imagen_url, dibujo_tecnico_url, datasheet_url, norma_tecnica, nivel_tension, material_base, proveedor_nombre, proveedor_contacto, proveedor_url, precio_referencia, en_stock)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
        RETURNING
          id,
          titulo,
@@ -102,6 +113,7 @@ router.post('/', requirePerm('puede_crear'), async (req, res) => {
          descripcion AS d,
          especificaciones AS s,
          imagen_url,
+         dibujo_tecnico_url,
          datasheet_url,
          norma_tecnica,
          nivel_tension,
@@ -119,6 +131,7 @@ router.post('/', requirePerm('puede_crear'), async (req, res) => {
         cleanDesc,
         cleanSpecs,
         cleanImg,
+        cleanDrawing,
         cleanPdf,
         norma_tecnica || null,
         nivel_tension || null,
@@ -153,6 +166,7 @@ router.put('/:id', requirePerm('puede_editar'), async (req, res) => {
     descripcion,
     especificaciones,
     imagen_url,
+    dibujo_tecnico_url,
     datasheet_url,
     norma_tecnica,
     nivel_tension,
@@ -172,12 +186,22 @@ router.put('/:id', requirePerm('puede_editar'), async (req, res) => {
 
   try {
     const prevRes = await pool.query(
-      'SELECT imagen_url FROM materiales WHERE id = $1',
+      'SELECT imagen_url, dibujo_tecnico_url FROM materiales WHERE id = $1',
       [id]
     );
     const oldImgUrl = prevRes.rows[0]?.imagen_url;
+    const oldDrawingUrl = prevRes.rows[0]?.dibujo_tecnico_url;
 
     const cleanImg = imagen_url && imagen_url.trim() !== '' ? imagen_url.trim() : null;
+    const hasDrawingField = Object.prototype.hasOwnProperty.call(
+      req.body,
+      'dibujo_tecnico_url'
+    );
+    const cleanDrawing = hasDrawingField
+      ? dibujo_tecnico_url && dibujo_tecnico_url.trim() !== ''
+        ? dibujo_tecnico_url.trim()
+        : null
+      : oldDrawingUrl ?? null;
     const cleanPdf = datasheet_url && datasheet_url.trim() !== '' ? datasheet_url.trim() : null;
     const cleanProvUrl = proveedor_url && proveedor_url.trim() !== '' ? proveedor_url.trim() : null;
     const cleanPrecio =
@@ -193,17 +217,18 @@ router.put('/:id', requirePerm('puede_editar'), async (req, res) => {
          descripcion = $3,
          especificaciones = $4,
          imagen_url = $5,
-         datasheet_url = COALESCE($6, datasheet_url),
-         norma_tecnica = COALESCE($7, norma_tecnica),
-         nivel_tension = COALESCE($8, nivel_tension),
-         material_base = COALESCE($9, material_base),
-         proveedor_nombre = $10,
-         proveedor_contacto = $11,
-         proveedor_url = $12,
-         precio_referencia = $13,
-         en_stock = $14,
+         dibujo_tecnico_url = $6,
+         datasheet_url = COALESCE($7, datasheet_url),
+         norma_tecnica = COALESCE($8, norma_tecnica),
+         nivel_tension = COALESCE($9, nivel_tension),
+         material_base = COALESCE($10, material_base),
+         proveedor_nombre = $11,
+         proveedor_contacto = $12,
+         proveedor_url = $13,
+         precio_referencia = $14,
+         en_stock = $15,
          updated_at = CURRENT_TIMESTAMP
-       WHERE id = $15
+       WHERE id = $16
        RETURNING
          id,
          titulo,
@@ -215,6 +240,7 @@ router.put('/:id', requirePerm('puede_editar'), async (req, res) => {
          descripcion AS d,
          especificaciones AS s,
          imagen_url,
+         dibujo_tecnico_url,
          datasheet_url,
          norma_tecnica,
          nivel_tension,
@@ -231,6 +257,7 @@ router.put('/:id', requirePerm('puede_editar'), async (req, res) => {
         (descripcion || '').trim(),
         (especificaciones || '').trim(),
         cleanImg,
+        cleanDrawing,
         cleanPdf,
         norma_tecnica || null,
         nivel_tension || null,
@@ -250,6 +277,9 @@ router.put('/:id', requirePerm('puede_editar'), async (req, res) => {
 
     if (oldImgUrl && oldImgUrl !== cleanImg) {
       await removeOldUploadFile(oldImgUrl, id);
+    }
+    if (hasDrawingField && oldDrawingUrl && oldDrawingUrl !== cleanDrawing) {
+      await removeOldUploadFile(oldDrawingUrl, id);
     }
 
     res.json({
@@ -302,7 +332,7 @@ router.delete('/:id', requirePerm('puede_eliminar'), async (req, res) => {
 
   try {
     const result = await pool.query(
-      'DELETE FROM materiales WHERE id = $1 RETURNING id, titulo, imagen_url, datasheet_url',
+      'DELETE FROM materiales WHERE id = $1 RETURNING id, titulo, imagen_url, dibujo_tecnico_url, datasheet_url',
       [id]
     );
 
@@ -313,6 +343,9 @@ router.delete('/:id', requirePerm('puede_eliminar'), async (req, res) => {
     const deleted = result.rows[0];
     if (deleted.imagen_url) {
       await removeOldUploadFile(deleted.imagen_url, id);
+    }
+    if (deleted.dibujo_tecnico_url) {
+      await removeOldUploadFile(deleted.dibujo_tecnico_url, id);
     }
     if (deleted.datasheet_url) {
       await removeOldUploadFile(deleted.datasheet_url, id);
@@ -345,7 +378,7 @@ router.put('/:id/imagen', requirePerm('puede_editar'), async (req, res) => {
       `UPDATE materiales
        SET imagen_url = $1, updated_at = CURRENT_TIMESTAMP
        WHERE id = $2
-       RETURNING id, titulo, categoria, descripcion, especificaciones, imagen_url, datasheet_url, en_stock, updated_at`,
+       RETURNING id, titulo, categoria, descripcion, especificaciones, imagen_url, dibujo_tecnico_url, datasheet_url, en_stock, updated_at`,
       [cleanUrl, id]
     );
 
@@ -459,6 +492,109 @@ router.put('/:id/datasheet', requirePerm('puede_editar'), async (req, res) => {
     console.error('Error al actualizar datasheet_url en PostgreSQL:', error.message);
     res.status(500).json({
       error: 'No se pudo actualizar el datasheet en PostgreSQL.',
+      details: error.message,
+    });
+  }
+});
+
+// POST /api/materiales/:id/upload-dibujo - Subir dibujo técnico (imagen o PDF)
+router.post('/:id/upload-dibujo', requirePerm('puede_editar'), (req, res) => {
+  uploadDrawing.single('dibujo')(req, res, async (err) => {
+    if (err) {
+      return res.status(400).json({
+        error: err.message || 'Error al subir el dibujo técnico.',
+      });
+    }
+    if (!req.file) {
+      return res.status(400).json({
+        error: 'No se seleccionó ningún archivo de dibujo técnico.',
+      });
+    }
+
+    const { id } = req.params;
+    const proto =
+      (req.headers['x-forwarded-proto'] || '').split(',')[0].trim() || req.protocol;
+    const drawingUrl = `${proto}://${req.get('host')}/uploads/${req.file.filename}`;
+
+    try {
+      await saveFileToDb(req.file.filename, req.file.mimetype, req.file.path);
+      const prevRes = await pool.query(
+        'SELECT dibujo_tecnico_url FROM materiales WHERE id = $1',
+        [id]
+      );
+      const oldDrawingUrl = prevRes.rows[0]?.dibujo_tecnico_url;
+
+      const result = await pool.query(
+        `UPDATE materiales
+         SET dibujo_tecnico_url = $1, updated_at = CURRENT_TIMESTAMP
+         WHERE id = $2
+         RETURNING id, titulo, categoria, dibujo_tecnico_url, updated_at`,
+        [drawingUrl, id]
+      );
+
+      if (result.rowCount === 0) {
+        return res.status(404).json({ error: 'Material no encontrado en PostgreSQL.' });
+      }
+
+      if (oldDrawingUrl && oldDrawingUrl !== drawingUrl) {
+        await removeOldUploadFile(oldDrawingUrl, id);
+      }
+
+      res.status(201).json({
+        message: 'Dibujo técnico subido y asociado al material en PostgreSQL.',
+        dibujo_tecnico_url: drawingUrl,
+        material: result.rows[0],
+      });
+    } catch (dbErr) {
+      console.error('Error guardando dibujo_tecnico_url en PostgreSQL:', dbErr.message);
+      res.status(500).json({
+        error: 'No se pudo guardar el dibujo técnico en PostgreSQL.',
+        details: dbErr.message,
+      });
+    }
+  });
+});
+
+// PUT /api/materiales/:id/dibujo - Actualizar o quitar URL de dibujo técnico
+router.put('/:id/dibujo', requirePerm('puede_editar'), async (req, res) => {
+  const { id } = req.params;
+  const { dibujo_tecnico_url } = req.body;
+
+  try {
+    const prevRes = await pool.query(
+      'SELECT dibujo_tecnico_url FROM materiales WHERE id = $1',
+      [id]
+    );
+    const oldDrawingUrl = prevRes.rows[0]?.dibujo_tecnico_url;
+
+    const cleanUrl =
+      dibujo_tecnico_url && dibujo_tecnico_url.trim() !== ''
+        ? dibujo_tecnico_url.trim()
+        : null;
+    const result = await pool.query(
+      `UPDATE materiales
+       SET dibujo_tecnico_url = $1, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $2
+       RETURNING id, titulo, dibujo_tecnico_url, updated_at`,
+      [cleanUrl, id]
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: 'Material no encontrado en PostgreSQL.' });
+    }
+
+    if (oldDrawingUrl && oldDrawingUrl !== cleanUrl) {
+      await removeOldUploadFile(oldDrawingUrl, id);
+    }
+
+    res.json({
+      message: 'Dibujo técnico actualizado en PostgreSQL.',
+      material: result.rows[0],
+    });
+  } catch (error) {
+    console.error('Error al actualizar dibujo_tecnico_url en PostgreSQL:', error.message);
+    res.status(500).json({
+      error: 'No se pudo actualizar el dibujo técnico en PostgreSQL.',
       details: error.message,
     });
   }
