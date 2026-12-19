@@ -1,5 +1,40 @@
 import React, { useState, useEffect } from 'react';
-import { apiFetch } from '../utils/api';
+import { apiFetch, resolveMediaUrl } from '../utils/api';
+import { CategorySVG } from './ProductCard';
+
+function escapeHtmlAttr(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function ReqItemThumb({ src, alt, category }) {
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [src]);
+
+  return (
+    <div className="w-11 h-11 rounded-xl bg-zinc-50 border border-zinc-200/70 flex items-center justify-center shrink-0 overflow-hidden">
+      {src && !imgError ? (
+        <img
+          src={src}
+          alt={alt}
+          loading="lazy"
+          onError={() => setImgError(true)}
+          className="w-full h-full object-contain p-1"
+        />
+      ) : (
+        <div className="w-10 h-10">
+          <CategorySVG category={category} />
+        </div>
+      )}
+    </div>
+  );
+}
 
 const UNIDADES = ['PZA', 'MTS', 'KG', 'JGO', 'KIT', 'ROLLO', 'UND'];
 const NIVELES_TENSION = [
@@ -22,12 +57,20 @@ export default function RequisitionModal({
   isOpen,
   onClose,
   reqItems,
+  materialsImageMap = {},
+  customImages = {},
   onUpdateItem,
   onRemoveItem,
   onClearAll,
   onLoadRequisition,
   apiBaseUrl = 'http://localhost:3000/api',
 }) {
+  const getItemImage = (it) =>
+    resolveMediaUrl(
+      materialsImageMap[it.material_id || it.id] ||
+        it.imagen_url ||
+        customImages[it.title]
+    );
   const [activeTab, setActiveTab] = useState('builder');
 
   // Metadatos del proyecto
@@ -220,10 +263,15 @@ export default function RequisitionModal({
       .map((it, idx) => {
         const unitPrice = Number(it.precio_referencia) || 0;
         const subtotal = (Number(it.cantidad) || 0) * unitPrice;
+        const imgSrc = getItemImage(it);
+        const imgCell = imgSrc
+          ? `<img src="${escapeHtmlAttr(imgSrc)}" alt="${escapeHtmlAttr(it.title)}" style="width:40px;height:40px;object-fit:contain;display:block;margin:0 auto;border-radius:4px;" />`
+          : `<span style="color:#a1a1aa;font-size:10px;">—</span>`;
         return `
         <tr>
           <td style="text-align:center;font-weight:600;">${String(idx + 1).padStart(2, '0')}</td>
           <td style="text-align:center;font-family:monospace;">#${it.material_id || it.id}</td>
+          <td style="text-align:center;padding:4px;">${imgCell}</td>
           <td style="font-weight:600;">${it.title}</td>
           <td>${it.category}</td>
           <td style="text-align:center;font-weight:600;">${it.unidad || 'PZA'}</td>
@@ -291,6 +339,7 @@ export default function RequisitionModal({
             <tr>
               <th style="width:36px;">Ítem</th>
               <th style="width:58px;">Código</th>
+              <th style="width:54px;">Foto</th>
               <th>Descripción / Nomenclatura Técnica del Material</th>
               <th style="width:140px;">Familia</th>
               <th style="width:48px;">Und.</th>
@@ -303,7 +352,7 @@ export default function RequisitionModal({
           <tbody>
             ${rowsHtml}
             <tr class="total-row">
-              <td colspan="5" style="text-align:right;">TOTALES ESTIMADOS DE LA REQUISICIÓN:</td>
+              <td colspan="6" style="text-align:right;">TOTALES ESTIMADOS DE LA REQUISICIÓN:</td>
               <td style="text-align:right;">${totalUnidades}</td>
               <td></td>
               <td style="text-align:right;font-family:monospace;color:#601717;">$${totalEstimadoUsd.toFixed(2)}</td>
@@ -584,6 +633,7 @@ export default function RequisitionModal({
                         {reqItems.map((it, idx) => {
                           const unitPrice = Number(it.precio_referencia) || 0;
                           const subtotal = (Number(it.cantidad) || 0) * unitPrice;
+                          const activeImage = getItemImage(it);
                           return (
                             <tr key={it.material_id || it.id} className="hover:bg-zinc-50/80 transition-colors">
                               <td className="py-2.5 px-3 text-center font-mono font-bold text-zinc-400 tabular-nums">
@@ -593,8 +643,17 @@ export default function RequisitionModal({
                                 #{it.material_id || it.id}
                               </td>
                               <td className="py-2.5 px-3">
-                                <div className="font-bold text-zinc-900">{it.title}</div>
-                                <div className="text-[10px] text-zinc-500">{it.category}</div>
+                                <div className="flex items-center gap-3">
+                                  <ReqItemThumb
+                                    src={activeImage}
+                                    alt={it.title}
+                                    category={it.category}
+                                  />
+                                  <div className="min-w-0">
+                                    <div className="font-bold text-zinc-900">{it.title}</div>
+                                    <div className="text-[10px] text-zinc-500">{it.category}</div>
+                                  </div>
+                                </div>
                               </td>
                               <td className="py-2.5 px-3 text-center">
                                 <select

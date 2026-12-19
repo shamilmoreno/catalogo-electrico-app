@@ -413,6 +413,18 @@ export default function App() {
     return map;
   }, [reqItems]);
 
+  // Mapa rápido de imágenes referenciales por ID de material (respaldo para borradores previos)
+  const materialsImageMap = useMemo(() => {
+    const map = {};
+    for (const m of materialsData) {
+      const img = m.imagen_url || customImages[m.title] || null;
+      if (img) {
+        map[m.id] = img;
+      }
+    }
+    return map;
+  }, [materialsData, customImages]);
+
   // Cargar lista de Familias desde PostgreSQL (con respaldo automático en Modo Demo)
   const fetchFamilias = async () => {
     try {
@@ -655,12 +667,17 @@ export default function App() {
   // --- OPERACIONES DE CÓMPUTOS MÉTRICOS / REQUISICIÓN ---
   const handleAddToReq = (item) => {
     if (!currentUser?.puede_computos) return;
+    const itemImage = item.imagen_url || customImages[item.title] || null;
     setReqItems((prev) => {
       const exists = prev.find((r) => (r.material_id || r.id) === item.id);
       if (exists) {
         return prev.map((r) =>
           (r.material_id || r.id) === item.id
-            ? { ...r, cantidad: Number(r.cantidad) + 1 }
+            ? {
+                ...r,
+                cantidad: Number(r.cantidad) + 1,
+                imagen_url: r.imagen_url || itemImage,
+              }
             : r
         );
       }
@@ -674,6 +691,7 @@ export default function App() {
           unidad: inferDefaultUnit(item),
           cantidad: 1,
           precio_referencia: item.precio_referencia ?? null,
+          imagen_url: itemImage,
           nota_tecnica: '',
         },
       ];
@@ -1297,6 +1315,8 @@ export default function App() {
         isOpen={isReqModalOpen}
         onClose={() => setIsReqModalOpen(false)}
         reqItems={reqItems}
+        materialsImageMap={materialsImageMap}
+        customImages={customImages}
         onUpdateItem={handleUpdateReqItem}
         onRemoveItem={handleRemoveReqItem}
         onClearAll={handleClearReq}

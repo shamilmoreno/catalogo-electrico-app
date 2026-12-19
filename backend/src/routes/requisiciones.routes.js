@@ -11,7 +11,7 @@ router.get('/', async (req, res) => {
       'SELECT * FROM requisiciones ORDER BY created_at DESC'
     );
     const itemsResult = await pool.query(
-      `SELECT ri.*, m.precio_referencia
+      `SELECT ri.*, m.precio_referencia, m.imagen_url
        FROM requisicion_items ri
        LEFT JOIN materiales m ON m.id = ri.material_id
        ORDER BY ri.id ASC`
@@ -30,6 +30,7 @@ router.get('/', async (req, res) => {
         unidad: item.unidad,
         cantidad: Number(item.cantidad),
         precio_referencia: item.precio_referencia != null ? Number(item.precio_referencia) : null,
+        imagen_url: item.imagen_url || null,
         nota_tecnica: item.nota_tecnica || '',
       });
     }
@@ -127,6 +128,7 @@ router.post('/', requirePerm('puede_computos'), async (req, res) => {
         unidad: row.unidad,
         cantidad: Number(row.cantidad),
         precio_referencia: item.precio_referencia ?? null,
+        imagen_url: item.imagen_url || null,
         nota_tecnica: row.nota_tecnica || '',
       });
     }
@@ -233,6 +235,7 @@ router.put('/:id', requirePerm('puede_computos'), async (req, res) => {
         unidad: row.unidad,
         cantidad: Number(row.cantidad),
         precio_referencia: item.precio_referencia ?? null,
+        imagen_url: item.imagen_url || null,
         nota_tecnica: row.nota_tecnica || '',
       });
     }
